@@ -1,0 +1,95 @@
+[gd_scene format=3 uid="uid://cq8sn28j8u5nb"]
+
+[ext_resource type="Script" uid="uid://dvu8gsb8dsvrn" path="res://scripts/main.gd" id="1_0wfyh"]
+[ext_resource type="Script" uid="uid://c6v4rp5hwogbg" path="res://scripts/player_tracker.gd" id="2_jyhfs"]
+[ext_resource type="Script" uid="uid://blq4sn0x8l7q6" path="res://scripts/hand.gd" id="2_sugp2"]
+[ext_resource type="Script" uid="uid://bp2hr7v4asrpl" path="res://scripts/strike_pad.gd" id="3_sugp2"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_akxyx"]
+radius = 0.08
+
+[sub_resource type="SphereMesh" id="SphereMesh_akxyx"]
+radius = 0.05
+height = 0.1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jyhfs"]
+albedo_color = Color(1, 0, 0, 1)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_1ssv0"]
+radius = 0.08
+
+[sub_resource type="SphereMesh" id="SphereMesh_1ssv0"]
+radius = 0.05
+height = 0.1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tbgi4"]
+albedo_color = Color(0, 0, 1, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ie0vx"]
+size = Vector2(10, 10)
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_abq8m"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_1ssv0"]
+size = Vector3(0.4, 0.4, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tefeu"]
+albedo_color = Color(0, 1, 0, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_akxyx"]
+size = Vector3(0.4, 0.4, 0.1)
+
+[node name="Main" type="Node3D" unique_id=1239489065]
+script = ExtResource("1_0wfyh")
+
+[node name="XROrigin3D" type="XROrigin3D" parent="." unique_id=1189748586]
+script = ExtResource("2_jyhfs")
+
+[node name="XRCamera3D" type="XRCamera3D" parent="XROrigin3D" unique_id=2115563321]
+
+[node name="LeftHand" type="XRController3D" parent="XROrigin3D" unique_id=171156872]
+tracker = &"left_hand"
+script = ExtResource("2_sugp2")
+
+[node name="HitArea" type="Area3D" parent="XROrigin3D/LeftHand" unique_id=2050783175]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="XROrigin3D/LeftHand/HitArea" unique_id=1476627201]
+shape = SubResource("SphereShape3D_akxyx")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="XROrigin3D/LeftHand" unique_id=2060544223]
+mesh = SubResource("SphereMesh_akxyx")
+surface_material_override/0 = SubResource("StandardMaterial3D_jyhfs")
+
+[node name="RightHand" type="XRController3D" parent="XROrigin3D" unique_id=118681333]
+tracker = &"right_hand"
+script = ExtResource("2_sugp2")
+
+[node name="HitArea" type="Area3D" parent="XROrigin3D/RightHand" unique_id=391317552]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="XROrigin3D/RightHand/HitArea" unique_id=1545539905]
+shape = SubResource("SphereShape3D_1ssv0")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="XROrigin3D/RightHand" unique_id=665849115]
+mesh = SubResource("SphereMesh_1ssv0")
+surface_material_override/0 = SubResource("StandardMaterial3D_tbgi4")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=688329411]
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=502712122]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=81898236]
+mesh = SubResource("PlaneMesh_ie0vx")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=223373016]
+shape = SubResource("WorldBoundaryShape3D_abq8m")
+
+[node name="StrikePad" type="Area3D" parent="." unique_id=475415654]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -0.7)
+script = ExtResource("3_sugp2")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="StrikePad" unique_id=783916891]
+mesh = SubResource("BoxMesh_1ssv0")
+surface_material_override/0 = SubResource("StandardMaterial3D_tefeu")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StrikePad" unique_id=1476607417]
+shape = SubResource("BoxShape3D_akxyx")

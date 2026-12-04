@@ -1,0 +1,383 @@
+extends Node
+# Runs every menu scenario by chaining reusable steps.
+# Starts when the menu emits Events.lesson_started(id). Desktop test keys are listed below.
+
+@export var engage_z := -1.1             # where the attacker stands when attacking (m)
+@export var approach_time := 1.9         # seconds the attacker walks in
+@export var guard_timeout := 8.0
+@export var retreat_distance := 1.0      # metres the player must move away
+@export var retreat_timeout := 10.0
+@export var block_radius := 0.5          # hand within this distance of the head = block
+@export var brace_drop := 0.08           # metres the head must lower to count as bending the knees
+@export var step_back_distance := 0.2    # metres of backwards movement to count as stepping back
+@export var escape_timeout := 10.0
+@export var strike_timeout := 8.0
+@export var target_timeout := 8.0
+@export var debug_key_start_wrist := KEY_B
+@export var debug_key_block := KEY_K     # desktop: hold to fake a block
+@export var debug_key_brace := KEY_V     # desktop: hold to fake bending the knees
+@export var debug_key_retreat := KEY_T   # desktop: hold to fake stepping/walking away
+
+const SEQUENCES := {
+	&"guard_retreat": [&"approach", &"guard", &"retreat"],
+	&"block_punch": [&"approach", &"punch_left", &"punch_right", &"punch_body"],
+	&"wrist_grab": [&"approach", &"wrist", &"strike"],
+	&"weak_points": [&"approach", &"target", &"target", &"target"],
+	&"shove": [&"approach", &"shove", &"shove"],
+	&"final_scenario": [&"approach", &"guard", &"shove", &"punch_left", &"wrist", &"strike", &"retreat"],
+}
+const PUNCH_CLIPS := {&"left": &"punch_left", &"right": &"punch_right", &"body": &"body_shot"}
+const PUNCH_TEXT := {
+	&"left": "A punch is coming at your head - block it with your LEFT hand!",
+	&"right": "Another one - block it with your RIGHT hand!",
+	&"body": "Now a body shot - drop a hand down to cover your stomach!",
+}
+const TARGETS := [&"head", &"torso", &"head"]
+const TARGET_TEXT := {
+	&"head": "Palm-heel strike the HEAD (orange marker)",
+	&"torso": "Palm strike the CHEST (orange marker)",
+}
+
+var _run := 0
+var _active := false
+var _target_i := 0
+var _hands: Array = []
+
+func _ready() -> void:
+	Events.lesson_started.connect(start)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == debug_key_start_wrist:
+		Events.lesson_started.emit(&"wrist_grab")
+
+func _alive(run: int) -> bool:
+	return _active and run == _run
+
+func _say(text: String, good := true) -> void:
+	print("SCENARIO: ", text)
+	Events.feedback.emit(text, good)
+
+func start(id: StringName) -> void:
+	if not SEQUENCES.has(id):
+		return
+	_run += 1
+	var run := _run
+	_active = true
+	_target_i = 0
+	Events.countdown.emit(0.0)
+	var scores: Array[float] = []
+	print("SCENARIO START ", id)
+	for step in SEQUENCES[id]:
+		var s: float = await _do_step(step, run)
+		if not _alive(run):
+			return
+		if s >= 0.0:
+			scores.append(s)
+		if not await _wait(1.0, run):
+			return
+	var total := 0.0
+	for s in scores:
+		total += s
+	var score := total / maxf(scores.size(), 1)
+	Events.countdown.emit(0.0)
+	_say("Scenario complete: %d%%" % roundi(score * 100.0), score >= 0.5)
+	print("SCENARIO SCORE ", id, " ", score)
+	_active = false
+	Events.lesson_completed.emit(id, score)
+	await get_tree().create_timer(2.0).timeout
+	if not _active and run == _run:
+		Events.attacker_reset.emit()
+
+func _do_step(step: StringName, run: int) -> float:
+	match step:
+		&"approach": return await _step_approach(run)
+		&"guard": return await _step_guard(run)
+		&"retreat": return await _step_retreat(run)
+		&"punch_left": return await _step_punch(run, &"left")
+		&"punch_right": return await _step_punch(run, &"right")
+		&"punch_body": return await _step_punch(run, &"body")
+		&"shove": return await _step_shove(run)
+		&"wrist": return await _step_wrist(run)
+		&"strike": return await _step_strike(run)
+		&"target": return await _step_target(run)
+	return -1.0
+
+# ---------- helpers ----------
+
+func _wait(sec: float, run: int) -> bool:
+	await get_tree().create_timer(sec).timeout
+	return _alive(run)
+
+func _cam() -> Camera3D:
+	return get_viewport().get_camera_3d()
+
+func _flat(n: Node3D) -> Vector2:
+	return Vector2(n.global_position.x, n.global_position.z)
+
+func _attacker() -> Node:
+	return get_tree().get_first_node_in_group("attacker")
+
+func _impact_time(clip: StringName) -> float:
+	var a := _attacker()
+	if a and "impact_times" in a:
+		return float(a.impact_times.get(clip, 1.0))
+	return 1.0
+
+func _engage() -> void:
+	var a := _attacker()
+	if a and a.has_method("snap_to") and absf(a.position.z - engage_z) > 0.25:
+		a.snap_to(engage_z)
+
+func _hand_nodes() -> Array:
+	if _hands.is_empty():
+		for n in ["LeftHand", "RightHand"]:
+			var h := get_tree().root.find_child(n, true, false)
+			if h:
+				_hands.append(h)
+	return _hands
+
+func _block_pose(mode: StringName) -> bool:
+	if Input.is_key_pressed(debug_key_block):
+		return true
+	var cam := _cam()
+	if cam == null:
+		return false
+	for h in _hand_nodes():
+		if mode == &"left" and h.name != "LeftHand":
+			continue
+		if mode == &"right" and h.name != "RightHand":
+			continue
+		var d: Vector3 = h.global_position - cam.global_position
+		if mode == &"body":
+			# hand lowered in front of the chest/stomach
+			if Vector2(d.x, d.z).length() < 0.5 and d.y < -0.3 and d.y > -0.9:
+				return true
+		elif d.length() < block_radius and d.y > -0.35:
+			return true
+	return false
+
+# Returns the gesture quality, or -1.0 on timeout.
+func _wait_gesture(names: Array, timeout: float, run: int) -> float:
+	var state := {"hit": false, "q": 0.0}
+	var cb := func(g: StringName, q: float) -> void:
+		if g in names and not state["hit"]:
+			state["hit"] = true
+			state["q"] = q
+	Events.gesture_detected.connect(cb)
+	Events.countdown.emit(timeout)
+	var t := 0.0
+	while not state["hit"] and t < timeout and _alive(run):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	Events.gesture_detected.disconnect(cb)
+	Events.countdown.emit(0.0)
+	return state["q"] if state["hit"] else -1.0
+
+# ---------- steps (each returns a 0..1 score, or -1 for "not scored") ----------
+
+func _step_approach(run: int) -> float:
+	Events.attacker_reset.emit()
+	await get_tree().process_frame
+	_say("The attacker is walking toward you...")
+	Events.attacker_play.emit(&"approach")
+	if await _wait(approach_time, run):
+		Events.attacker_play.emit(&"idle")
+	return -1.0
+
+func _step_guard(run: int) -> float:
+	_engage()
+	Events.attacker_play.emit(&"shout")
+	_say("He's shouting. Hands up, palms out, stay calm - hold it.")
+	var q := await _wait_gesture([&"guard_up", &"stay_back"], guard_timeout, run)
+	if not _alive(run):
+		return 0.0
+	if q < 0.0:
+		_say("Too slow - raise both hands in front of you", false)
+		return 0.0
+	_say("Good guard - he's hesitating")
+	return 1.0
+
+func _step_retreat(run: int) -> float:
+	var cam := _cam()
+	var start := _flat(cam)
+	_say("Now back away to safety - keep your hands up")
+	Events.countdown.emit(retreat_timeout)
+	var t := 0.0
+	var done := false
+	while t < retreat_timeout and _alive(run) and not done:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		done = _flat(_cam()).distance_to(start) >= retreat_distance or Input.is_key_pressed(debug_key_retreat)
+	Events.countdown.emit(0.0)
+	if not _alive(run):
+		return 0.0
+	if done:
+		Events.attacker_play.emit(&"walk_away")
+		_say("Safe distance - the attacker backs off")
+		return 1.0
+	_say("You didn't create distance - move away", false)
+	return 0.0
+
+func _step_punch(run: int, mode: StringName) -> float:
+	_engage()
+	_say(PUNCH_TEXT[mode])
+	var state := {"impact": false}
+	var cb := func(_kind: StringName) -> void:
+		state["impact"] = true
+	Events.attacker_attack_impact.connect(cb)
+	Events.attacker_play.emit(PUNCH_CLIPS[mode])
+	Events.countdown.emit(_impact_time(PUNCH_CLIPS[mode]))
+	var t := 0.0
+	var last_block := -10.0
+	while not state["impact"] and t < 3.0 and _alive(run):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if _block_pose(mode):
+			last_block = t
+	Events.attacker_attack_impact.disconnect(cb)
+	Events.countdown.emit(0.0)
+	if not _alive(run):
+		return 0.0
+	var blocked := (t - last_block) <= 0.5
+	if blocked:
+		_say("Blocked!")
+	else:
+		var hint := {&"left": "Block with your LEFT hand", &"right": "Block with your RIGHT hand", &"body": "Drop a hand to cover your body"}
+		_say("You got hit - " + hint[mode], false)
+	if not await _wait(1.0, run):
+		return 0.0
+	return 1.0 if blocked else 0.0
+
+func _step_shove(run: int) -> float:
+	_engage()
+	var cam := _cam()
+	var base_y := cam.global_position.y
+	var base_p := _flat(cam)
+	_say("He's about to shove you - bend your knees, hands up, step back!")
+	var state := {"impact": false}
+	var cb := func(_kind: StringName) -> void:
+		state["impact"] = true
+	Events.attacker_attack_impact.connect(cb)
+	Events.attacker_play.emit(&"shove")
+	Events.countdown.emit(_impact_time(&"shove"))
+	var braced := false
+	var stepped := false
+	var since := -1.0   # seconds since impact, -1 before it
+	var total := 0.0
+	while since < 1.5 and total < 6.0 and _alive(run):
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		total += dt
+		if state["impact"] and since < 0.0:
+			since = 0.0
+		elif since >= 0.0:
+			since += dt
+		cam = _cam()
+		if since < 0.3 and (cam.global_position.y <= base_y - brace_drop or Input.is_key_pressed(debug_key_brace)):
+			braced = true
+		if since >= 0.0 and (_flat(cam).distance_to(base_p) >= step_back_distance or Input.is_key_pressed(debug_key_retreat)):
+			stepped = true
+	Events.attacker_attack_impact.disconnect(cb)
+	Events.countdown.emit(0.0)
+	if not _alive(run):
+		return 0.0
+	var score := (0.5 if braced else 0.0) + (0.5 if stepped else 0.0)
+	if braced and stepped:
+		_say("Balanced and moved away - well done")
+	elif braced:
+		_say("Good stance, but also step back out of reach", false)
+	elif stepped:
+		_say("You stepped back - lower your stance too", false)
+	else:
+		_say("You were pushed off balance - bend your knees and step back", false)
+	return score
+
+func _step_wrist(run: int) -> float:
+	_engage()
+	_say("He grabbed your left wrist - twist and pull it free!")
+	Events.attacker_play.emit(&"grab_wrist")
+	var q := await _wait_gesture([&"wrist_escape"], escape_timeout, run)
+	if not _alive(run):
+		return 0.0
+	if q < 0.0:
+		_say("Still caught - twist and pull harder", false)
+		return 0.0
+	Events.attacker_play.emit(&"step_back")
+	_say("Free!")
+	return clampf(q, 0.0, 1.0)
+
+func _step_strike(run: int) -> float:
+	_say("Strike back with your palm!")
+	var q := await _wait_gesture([&"palm_strike"], strike_timeout, run)
+	if not _alive(run):
+		return 0.0
+	if q < 0.0:
+		_say("No strike landed", false)
+		return 0.0
+	_say("Strike landed")
+	return 0.5 + 0.5 * clampf(inverse_lerp(1.5, 4.0, q), 0.0, 1.0)
+
+func _step_target(run: int) -> float:
+	_engage()
+	var zone: StringName = TARGETS[_target_i % TARGETS.size()]
+	_target_i += 1
+	var marker := _add_marker(zone)
+	_say(TARGET_TEXT[zone])
+	var state := {"hit": false, "strength": 0.0}
+	var cb := func(z: StringName, strength: float) -> void:
+		if state["hit"]:
+			return
+		if z == zone:
+			state["hit"] = true
+			state["strength"] = strength
+		else:
+			_say("Wrong target - hit the orange marker", false)
+	Events.attacker_zone_hit.connect(cb)
+	Events.countdown.emit(target_timeout)
+	var t := 0.0
+	while not state["hit"] and t < target_timeout and _alive(run):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	Events.attacker_zone_hit.disconnect(cb)
+	Events.countdown.emit(0.0)
+	if is_instance_valid(marker):
+		marker.queue_free()
+	if not _alive(run):
+		return 0.0
+	if not state["hit"]:
+		_say("Missed the target", false)
+		return 0.0
+	_say("Hit!")
+	return 0.5 + 0.5 * clampf(inverse_lerp(1.5, 4.0, state["strength"]), 0.0, 1.0)
+
+func _add_marker(zone: StringName) -> Node3D:
+	var a := _attacker()
+	if a == null:
+		return null
+	var area := a.find_child(String(zone).capitalize(), true, false) as Area3D
+	if area == null:
+		return null
+	var mesh: Mesh = null
+	for c in area.get_children():
+		if c is CollisionShape3D:
+			if c.shape is SphereShape3D:
+				var s := SphereMesh.new()
+				s.radius = c.shape.radius
+				s.height = c.shape.radius * 2.0
+				mesh = s
+			elif c.shape is BoxShape3D:
+				var b := BoxMesh.new()
+				b.size = c.shape.size
+				mesh = b
+	if mesh == null:
+		return null
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.5, 0.0, 0.45)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var mi := MeshInstance3D.new()
+	mi.name = "TargetMarker"
+	mi.mesh = mesh
+	mi.material_override = m
+	area.add_child(mi)
+	return mi

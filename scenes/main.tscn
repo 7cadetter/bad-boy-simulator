@@ -3,9 +3,13 @@
 [ext_resource type="Script" uid="uid://dvu8gsb8dsvrn" path="res://scripts/main.gd" id="1_0wfyh"]
 [ext_resource type="Script" uid="uid://c6v4rp5hwogbg" path="res://scripts/player_tracker.gd" id="2_jyhfs"]
 [ext_resource type="Script" uid="uid://blq4sn0x8l7q6" path="res://scripts/hand.gd" id="2_sugp2"]
-[ext_resource type="Script" uid="uid://bp2hr7v4asrpl" path="res://scripts/strike_pad.gd" id="3_sugp2"]
 [ext_resource type="Script" uid="uid://bdnlv76ammeic" path="res://scripts/interaction/gesture_detector.gd" id="4_tbgi4"]
 [ext_resource type="Script" uid="uid://bne7ljqvw0s7y" path="res://scripts/interaction/wrist_escape.gd" id="5_tefeu"]
+[ext_resource type="PackedScene" uid="uid://027xyv13edvm" path="res://scenes/attacker/Attacker.tscn" id="6_attk"]
+[ext_resource type="Script" path="res://scripts/scenarios/scenario_runner.gd" id="7_stg3"]
+[ext_resource type="Script" path="res://scripts/ui/feedback_label.gd" id="9_fb"]
+[ext_resource type="Script" path="res://scripts/ui/countdown_label.gd" id="10_cd"]
+[ext_resource type="Script" path="res://scripts/menu/home_menu.gd" id="8_menu"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_akxyx"]
 radius = 0.08
@@ -31,15 +35,6 @@ albedo_color = Color(0, 0, 1, 1)
 size = Vector2(10, 10)
 
 [sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_abq8m"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_1ssv0"]
-size = Vector3(0.4, 0.4, 0.1)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tefeu"]
-albedo_color = Color(0, 1, 0, 1)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_akxyx"]
-size = Vector3(0.4, 0.4, 0.1)
 
 [node name="Main" type="Node3D" unique_id=1239489065]
 script = ExtResource("1_0wfyh")
@@ -91,13 +86,38 @@ mesh = SubResource("PlaneMesh_ie0vx")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=223373016]
 shape = SubResource("WorldBoundaryShape3D_abq8m")
 
-[node name="StrikePad" type="Area3D" parent="." unique_id=475415654]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -0.7)
-script = ExtResource("3_sugp2")
+[node name="Attacker" parent="." instance=ExtResource("6_attk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="StrikePad" unique_id=783916891]
-mesh = SubResource("BoxMesh_1ssv0")
-surface_material_override/0 = SubResource("StandardMaterial3D_tefeu")
+[node name="ScenarioRunner" type="Node" parent="."]
+script = ExtResource("7_stg3")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="StrikePad" unique_id=1476607417]
-shape = SubResource("BoxShape3D_akxyx")
+[node name="HomeMenu" type="Node3D" parent="."]
+script = ExtResource("8_menu")
+
+[node name="FeedbackLabel" type="Label3D" parent="XROrigin3D/XRCamera3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -1)
+pixel_size = 0.0012
+no_depth_test = true
+render_priority = 10
+outline_render_priority = 9
+modulate = Color(1, 1, 1, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = ""
+font_size = 64
+outline_size = 16
+autowrap_mode = 2
+width = 900.0
+script = ExtResource("9_fb")
+
+[node name="CountdownLabel" type="Label3D" parent="XROrigin3D/XRCamera3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -1)
+pixel_size = 0.002
+no_depth_test = true
+render_priority = 10
+outline_render_priority = 9
+outline_modulate = Color(0, 0, 0, 1)
+text = ""
+font_size = 96
+outline_size = 20
+script = ExtResource("10_cd")

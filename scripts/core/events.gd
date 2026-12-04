@@ -7,3 +7,9 @@ signal attacker_finished(anim: StringName)
 signal attacker_grab_contact(side: StringName)
 signal lesson_started(id: StringName)
 signal lesson_completed(id: StringName, score: float)
+signal scenario_selected(id: StringName)
+signal attacker_reset
+signal feedback(text: String, good: bool)
+signal attacker_zone_hit(zone: StringName, strength: float)
+signal attacker_attack_impact(kind: StringName)
+signal countdown(seconds: float)   # 0 hides the on-screen timer

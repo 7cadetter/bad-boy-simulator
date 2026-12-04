@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtngvfrshm1fa"
 path.s3tc="res://.godot/imported/attacker_body_3.png-cffc9ecdc5c0593d1763f7abdefa86a9.s3tc.ctex"
+path.etc2="res://.godot/imported/attacker_body_3.png-cffc9ecdc5c0593d1763f7abdefa86a9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/attacker/attacker_body_3.png"
-dest_files=["res://.godot/imported/attacker_body_3.png-cffc9ecdc5c0593d1763f7abdefa86a9.s3tc.ctex"]
+dest_files=["res://.godot/imported/attacker_body_3.png-cffc9ecdc5c0593d1763f7abdefa86a9.s3tc.ctex", "res://.godot/imported/attacker_body_3.png-cffc9ecdc5c0593d1763f7abdefa86a9.etc2.ctex"]
 
 [params]
 

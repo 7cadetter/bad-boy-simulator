@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://027xyv13edvm"]
 
+[ext_resource type="Script" uid="uid://boo2catepmcnc" path="res://scenes/attacker/attacker.gd" id="10_attk"]
 [ext_resource type="Animation" uid="uid://bi42ewftpyoh3" path="res://assets/animations/idle.res" id="1_2reil"]
 [ext_resource type="Animation" uid="uid://cdx4eg82n2h5g" path="res://assets/animations/back_off.res" id="1_4k6a6"]
 [ext_resource type="Animation" uid="uid://dykxve4gojnts" path="res://assets/animations/grab_wrist.res" id="1_5vixb"]
@@ -11,38 +12,6 @@
 [ext_resource type="Animation" uid="uid://dqnko7x1x00d1" path="res://assets/animations/step_back.res" id="7_41ghx"]
 [ext_resource type="Animation" uid="uid://bc83k1djt8qc4" path="res://assets/animations/strutwalk.res" id="8_iudbi"]
 [ext_resource type="Animation" uid="uid://bndl8su521n2e" path="res://assets/animations/walk_away.res" id="9_x6m8h"]
-
-[sub_resource type="GDScript" id="GDScript_m3i01"]
-script/source = "extends Node3D
-
-@export var stagger_speed = 1.5
-@export var grab_side = \"right\"
-
-func _ready() -> void:
-	Events.attacker_play.connect(_on_attacker_play)
-	Events.attacker_hit.connect(_on_attacker_hit)
-	$AnimationPlayer.play(\"idle\")
-
-func _on_attacker_play(anim: StringName) -> void:
-	if $AnimationPlayer.has_animation(anim):
-		print(\"attacker playing \" + str(anim))
-		$AnimationPlayer.play(anim, 0.2)
-	else:
-		print(\"attacker has no clip called \" + str(anim))
-
-func _on_attacker_hit(strength: float) -> void:
-	print(\"attacker hit \" + str(strength))
-	if strength >= stagger_speed:
-		$AnimationPlayer.play(\"stagger\", 0.1)
-
-func _on_animation_player_animation_finished(anim_name: StringName) -> void:
-	$AnimationPlayer.play(\"idle\", 0.2)
-	Events.attacker_finished.emit(anim_name)
-
-func grab_contact() -> void:
-	print(\"grab contact \" + grab_side)
-	Events.attacker_grab_contact.emit(grab_side)
-"
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_e40gd"]
 radius = 0.25
@@ -132,7 +101,7 @@ radius = 0.15
 size = Vector3(0.45, 0.6, 0.3)
 
 [node name="Attacker" type="Node3D" unique_id=1065987027]
-script = SubResource("GDScript_m3i01")
+script = ExtResource("10_attk")
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1571166046]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

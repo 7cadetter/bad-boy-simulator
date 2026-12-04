@@ -1,4 +1,5 @@
 extends Node3D
+@onready var animation_player = $AnimationPlayer
 
 @export var stagger_speed = 1.5
 @export var grab_side = "right"
@@ -15,22 +16,22 @@ var t = 1.0
 func _ready() -> void:
 	Events.attacker_play.connect(_on_attacker_play)
 	Events.attacker_hit.connect(_on_attacker_hit)
-	$AnimationPlayer.play("idle")
+	animation_player.play("idle")
 
 func _physics_process(delta: float) -> void:
 	if t < 1.0:
 		t = t + delta / turn_time
 		if t >= 1.0:
 			t = 1.0
-			if $AnimationPlayer.current_animation == "walk_away":
+			if animation_player.current_animation == "walk_away":
 				move_speed = walk_speed
 		basis = Basis(q1.slerp(q2, t))
 	position += basis.z * move_speed * delta
 
 func _on_attacker_play(anim: StringName) -> void:
-	if $AnimationPlayer.has_animation(anim):
+	if animation_player.has_animation(anim):
 		print("attacker playing " + str(anim))
-		$AnimationPlayer.play(anim, 0.2)
+		animation_player.play(anim, 0.2)
 		move_speed = 0.0
 		if anim == "approach":
 			move_speed = walk_speed
@@ -47,11 +48,11 @@ func _on_attacker_hit(strength: float) -> void:
 	print("attacker hit " + str(strength))
 	if strength >= stagger_speed:
 		move_speed = 0.0
-		$AnimationPlayer.play("stagger", 0.1)
+		animation_player.play("stagger", 0.1)
 
 func _on_animation_player_animation_finished(anim_name: StringName) -> void:
 	move_speed = 0.0
-	$AnimationPlayer.play("idle", 0.2)
+	animation_player.play("idle", 0.2)
 	Events.attacker_finished.emit(anim_name)
 
 func grab_contact() -> void:

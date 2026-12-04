@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://c6v4rp5hwogbg" path="res://scripts/player_tracker.gd" id="2_jyhfs"]
 [ext_resource type="Script" uid="uid://blq4sn0x8l7q6" path="res://scripts/hand.gd" id="2_sugp2"]
 [ext_resource type="Script" uid="uid://bp2hr7v4asrpl" path="res://scripts/strike_pad.gd" id="3_sugp2"]
+[ext_resource type="Script" uid="uid://bdnlv76ammeic" path="res://scripts/interaction/gesture_detector.gd" id="4_tbgi4"]
+[ext_resource type="Script" uid="uid://bne7ljqvw0s7y" path="res://scripts/interaction/wrist_escape.gd" id="5_tefeu"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_akxyx"]
 radius = 0.08
@@ -72,6 +74,12 @@ shape = SubResource("SphereShape3D_1ssv0")
 [node name="MeshInstance3D" type="MeshInstance3D" parent="XROrigin3D/RightHand" unique_id=665849115]
 mesh = SubResource("SphereMesh_1ssv0")
 surface_material_override/0 = SubResource("StandardMaterial3D_tbgi4")
+
+[node name="GestureDetector" type="Node" parent="XROrigin3D" unique_id=1387396470]
+script = ExtResource("4_tbgi4")
+
+[node name="WristEscape" type="Node" parent="XROrigin3D" unique_id=1835280923]
+script = ExtResource("5_tefeu")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=688329411]
 

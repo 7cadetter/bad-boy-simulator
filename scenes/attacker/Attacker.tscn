@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://027xyv13edvm"]
 
+[ext_resource type="Animation" uid="uid://c0p8y1ne11k4h" path="res://assets/animations/idle.res" id="1_2reil"]
 [ext_resource type="Script" uid="uid://dt2040mwxkxvh" path="res://scenes/attacker/hit_zone.gd" id="1_ow5qw"]
+[ext_resource type="PackedScene" uid="uid://bsix40uceycgk" path="res://assets/models/attacker/attacker_body.fbx" id="2_p11cn"]
 
 [sub_resource type="GDScript" id="GDScript_m3i01"]
 script/source = "extends Node3D
@@ -149,28 +151,12 @@ tracks/1/path = NodePath("..")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0.36666667),
+"times": PackedFloat32Array(0.5),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [],
 "method": &"grab_contact"
 }]
-}
-
-[sub_resource type="Animation" id="Animation_bh3wo"]
-resource_name = "idle"
-loop_mode = 1
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath(".:scale")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.16666667, 0.5, 1),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(1, 1, 1), Vector3(1, 1, 1), Vector3(1.1, 0.9, 1.1), Vector3(1, 1, 1)]
 }
 
 [sub_resource type="Animation" id="Animation_fofec"]
@@ -258,7 +244,7 @@ _data = {
 &"demo_palm_strike": SubResource("Animation_5vixb"),
 &"demo_wrist_escape": SubResource("Animation_pvq7m"),
 &"grab_wrist": SubResource("Animation_cjgbq"),
-&"idle": SubResource("Animation_bh3wo"),
+&"idle": ExtResource("1_2reil"),
 &"pacing": SubResource("Animation_fofec"),
 &"shout": SubResource("Animation_gdu1d"),
 &"stagger": SubResource("Animation_rladf"),
@@ -277,28 +263,41 @@ script = SubResource("GDScript_m3i01")
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1571166046]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+visible = false
 mesh = SubResource("CapsuleMesh_e40gd")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=751984899]
-root_node = NodePath("../Body")
+root_node = NodePath("../Model")
 libraries/ = SubResource("AnimationLibrary_oexic")
 
-[node name="HitZones" type="Node3D" parent="." unique_id=1239831345]
+[node name="Model" parent="." unique_id=398897374 instance=ExtResource("2_p11cn")]
 
-[node name="Head" type="Area3D" parent="HitZones" unique_id=1116822212]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+[node name="HeadBone" type="BoneAttachment3D" parent="Model/GeneralSkeleton" parent_id_path=PackedInt32Array(398897374, 351808667) index="7" unique_id=1086138835]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.0059815e-05, 1.556231, -0.020300888)
+bone_name = "Head"
+bone_idx = 5
+
+[node name="Head" type="Area3D" parent="Model/GeneralSkeleton/HeadBone" unique_id=1116822212]
+transform = Transform3D(0.9090909, 0, 0, 0, 1.1111112, 0, 0, 0, 0.9090909, 0, 0.1, 0.02)
 script = ExtResource("1_ow5qw")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="HitZones/Head" unique_id=1825259750]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Model/GeneralSkeleton/HeadBone/Head" unique_id=1825259750]
 shape = SubResource("SphereShape3D_e40gd")
 
-[node name="Torso" type="Area3D" parent="HitZones" unique_id=22694453]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+[node name="ChestBone" type="BoneAttachment3D" parent="Model/GeneralSkeleton" parent_id_path=PackedInt32Array(398897374, 351808667) index="8" unique_id=852903980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.0059815e-05, 1.2101424, -0.012407349)
+bone_name = "Chest"
+bone_idx = 2
+
+[node name="Torso" type="Area3D" parent="Model/GeneralSkeleton/ChestBone" unique_id=22694453]
+transform = Transform3D(0.9090909, 0, 0, 0, 1.1111112, 0, 0, 0, 0.9090909, 0, 0, 0)
 script = ExtResource("1_ow5qw")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="HitZones/Torso" unique_id=302843431]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Model/GeneralSkeleton/ChestBone/Torso" unique_id=302843431]
 shape = SubResource("BoxShape3D_e40gd")
 
 [connection signal="animation_finished" from="AnimationPlayer" to="." method="_on_animation_player_animation_finished"]
-[connection signal="area_entered" from="HitZones/Head" to="HitZones/Head" method="_on_area_entered"]
-[connection signal="area_entered" from="HitZones/Torso" to="HitZones/Torso" method="_on_area_entered"]
+[connection signal="area_entered" from="Model/GeneralSkeleton/HeadBone/Head" to="Model/GeneralSkeleton/HeadBone/Head" method="_on_area_entered"]
+[connection signal="area_entered" from="Model/GeneralSkeleton/ChestBone/Torso" to="Model/GeneralSkeleton/ChestBone/Torso" method="_on_area_entered"]
+
+[editable path="Model"]

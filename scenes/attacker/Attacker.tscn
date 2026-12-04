@@ -1,5 +1,39 @@
 [gd_scene format=3 uid="uid://027xyv13edvm"]
 
+[ext_resource type="Script" uid="uid://dt2040mwxkxvh" path="res://scenes/attacker/hit_zone.gd" id="1_ow5qw"]
+
+[sub_resource type="GDScript" id="GDScript_m3i01"]
+script/source = "extends Node3D
+
+@export var stagger_speed = 1.5
+@export var grab_side = \"right\"
+
+func _ready() -> void:
+	Events.attacker_play.connect(_on_attacker_play)
+	Events.attacker_hit.connect(_on_attacker_hit)
+	$AnimationPlayer.play(\"idle\")
+
+func _on_attacker_play(anim: StringName) -> void:
+	if $AnimationPlayer.has_animation(anim):
+		print(\"attacker playing \" + str(anim))
+		$AnimationPlayer.play(anim, 0.2)
+	else:
+		print(\"attacker has no clip called \" + str(anim))
+
+func _on_attacker_hit(strength: float) -> void:
+	print(\"attacker hit \" + str(strength))
+	if strength >= stagger_speed:
+		$AnimationPlayer.play(\"stagger\", 0.1)
+
+func _on_animation_player_animation_finished(anim_name: StringName) -> void:
+	$AnimationPlayer.play(\"idle\", 0.2)
+	Events.attacker_finished.emit(anim_name)
+
+func grab_contact() -> void:
+	print(\"grab contact \" + grab_side)
+	Events.attacker_grab_contact.emit(grab_side)
+"
+
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_e40gd"]
 radius = 0.25
 height = 1.8
@@ -107,6 +141,20 @@ tracks/0/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
 "values": [Vector3(1, 1, 1), Vector3(1, 1, 1), Vector3(1.1, 0.9, 1.1), Vector3(1, 1, 1)]
+}
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("..")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.36666667),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"grab_contact"
+}]
 }
 
 [sub_resource type="Animation" id="Animation_bh3wo"]
@@ -218,11 +266,39 @@ _data = {
 &"walk_away": SubResource("Animation_g6hx5")
 }
 
+[sub_resource type="SphereShape3D" id="SphereShape3D_e40gd"]
+radius = 0.15
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_e40gd"]
+size = Vector3(0.45, 0.6, 0.3)
+
 [node name="Attacker" type="Node3D" unique_id=1065987027]
+script = SubResource("GDScript_m3i01")
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1571166046]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 mesh = SubResource("CapsuleMesh_e40gd")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Body" unique_id=751984899]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=751984899]
+root_node = NodePath("../Body")
 libraries/ = SubResource("AnimationLibrary_oexic")
+
+[node name="HitZones" type="Node3D" parent="." unique_id=1239831345]
+
+[node name="Head" type="Area3D" parent="HitZones" unique_id=1116822212]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+script = ExtResource("1_ow5qw")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HitZones/Head" unique_id=1825259750]
+shape = SubResource("SphereShape3D_e40gd")
+
+[node name="Torso" type="Area3D" parent="HitZones" unique_id=22694453]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+script = ExtResource("1_ow5qw")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HitZones/Torso" unique_id=302843431]
+shape = SubResource("BoxShape3D_e40gd")
+
+[connection signal="animation_finished" from="AnimationPlayer" to="." method="_on_animation_player_animation_finished"]
+[connection signal="area_entered" from="HitZones/Head" to="HitZones/Head" method="_on_area_entered"]
+[connection signal="area_entered" from="HitZones/Torso" to="HitZones/Torso" method="_on_area_entered"]

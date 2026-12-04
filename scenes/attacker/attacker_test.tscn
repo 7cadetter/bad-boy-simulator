@@ -1,0 +1,63 @@
+[gd_scene format=3 uid="uid://0gbmhehavb1e"]
+
+[ext_resource type="PackedScene" uid="uid://027xyv13edvm" path="res://scenes/attacker/Attacker.tscn" id="1_4t7os"]
+
+[sub_resource type="GDScript" id="GDScript_4t7os"]
+script/source = "extends Node3D
+
+func _ready() -> void:
+	Events.attacker_finished.connect(_on_attacker_finished)
+	Events.attacker_grab_contact.connect(_on_attacker_grab_contact)
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_1:
+			play_clip(\"idle\")
+		if event.keycode == KEY_2:
+			play_clip(\"pacing\")
+		if event.keycode == KEY_3:
+			play_clip(\"approach\")
+		if event.keycode == KEY_4:
+			play_clip(\"shout\")
+		if event.keycode == KEY_5:
+			play_clip(\"grab_wrist\")
+		if event.keycode == KEY_6:
+			play_clip(\"stagger\")
+		if event.keycode == KEY_7:
+			play_clip(\"step_back\")
+		if event.keycode == KEY_8:
+			play_clip(\"back_off\")
+		if event.keycode == KEY_9:
+			play_clip(\"walk_away\")
+		if event.keycode == KEY_0:
+			play_clip(\"demo_guard\")
+		if event.keycode == KEY_MINUS:
+			play_clip(\"demo_palm_strike\")
+		if event.keycode == KEY_EQUAL:
+			play_clip(\"demo_wrist_escape\")
+		if event.keycode == KEY_H:
+			print(\"fake hit\")
+			Events.attacker_hit.emit(2.0)
+
+func play_clip(clip):
+	print(\"key pressed, asking for \" + clip)
+	Events.attacker_play.emit(clip)
+
+func _on_attacker_finished(anim: StringName) -> void:
+	print(\"finished \" + str(anim))
+
+func _on_attacker_grab_contact(side: StringName) -> void:
+	print(\"grab contact \" + str(side))
+"
+
+[node name="AttackerTest" type="Node3D" unique_id=1037874147]
+script = SubResource("GDScript_4t7os")
+
+[node name="Attacker" parent="." unique_id=1065987027 instance=ExtResource("1_4t7os")]
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1740437628]
+transform = Transform3D(1, 0, 0, 0, 0.9848077, 0.17364818, 0, -0.17364818, 0.9848077, 0, 1.5, 3)
+current = true
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=97085869]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 0, 0)

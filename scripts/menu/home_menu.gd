@@ -1,5 +1,5 @@
 extends Node3D
-# Home menu: floating panels you touch with a hand (or press 1-6 on desktop).
+# Home menu: floating panels you touch with a hand (or press 1-5 on desktop).
 # Selecting one emits Events.scenario_selected(id) and Events.lesson_started(id).
 
 # ready=false shows "coming soon" until that scenario's controller exists.
@@ -8,7 +8,6 @@ extends Node3D
 	{"id": &"block_punch", "title": "Block a\nPunch", "ready": true},
 	{"id": &"wrist_grab", "title": "Wrist\nGrab", "ready": true},
 	{"id": &"weak_points", "title": "Weak\nPoints", "ready": true},
-	{"id": &"shove", "title": "Shove", "ready": true},
 	{"id": &"final_scenario", "title": "Final\nScenario", "ready": true},
 ]
 @export var panel_size := Vector3(0.33, 0.22, 0.04)
@@ -29,7 +28,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	_add_label("BAD BOY SIMULATOR", Vector3(0, menu_height + 0.45, -menu_distance), 0.004, Color.WHITE)
-	_add_label("Touch a scenario  (desktop: press 1-6, M = menu)", Vector3(0, menu_height + 0.32, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
+	_add_label("Touch a scenario  (desktop: press 1-5, M = menu)", Vector3(0, menu_height + 0.32, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
 	var n := scenarios.size()
 	for i in n:
 		var s: Dictionary = scenarios[i]

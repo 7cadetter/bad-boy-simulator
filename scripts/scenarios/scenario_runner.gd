@@ -8,14 +8,11 @@ extends Node
 @export var retreat_distance := 1.0      # metres the player must move away
 @export var retreat_timeout := 10.0
 @export var block_radius := 0.5          # hand within this distance of the head = block
-@export var brace_drop := 0.08           # metres the head must lower to count as bending the knees
-@export var step_back_distance := 0.2    # metres of backwards movement to count as stepping back
 @export var escape_timeout := 10.0
 @export var strike_timeout := 8.0
 @export var target_timeout := 8.0
 @export var debug_key_start_wrist := KEY_B
 @export var debug_key_block := KEY_K     # desktop: hold to fake a block
-@export var debug_key_brace := KEY_V     # desktop: hold to fake bending the knees
 @export var debug_key_retreat := KEY_T   # desktop: hold to fake stepping/walking away
 
 const SEQUENCES := {
@@ -23,8 +20,7 @@ const SEQUENCES := {
 	&"block_punch": [&"approach", &"punch_left", &"punch_right", &"punch_body"],
 	&"wrist_grab": [&"approach", &"wrist", &"strike"],
 	&"weak_points": [&"approach", &"target", &"target", &"target"],
-	&"shove": [&"approach", &"shove", &"shove"],
-	&"final_scenario": [&"approach", &"guard", &"shove", &"punch_left", &"wrist", &"strike", &"retreat"],
+	&"final_scenario": [&"approach", &"guard", &"punch_left", &"wrist", &"strike", &"retreat"],
 }
 const PUNCH_CLIPS := {&"left": &"punch_left", &"right": &"punch_right", &"body": &"body_shot"}
 const PUNCH_TEXT := {
@@ -98,7 +94,6 @@ func _do_step(step: StringName, run: int) -> float:
 		&"punch_left": return await _step_punch(run, &"left")
 		&"punch_right": return await _step_punch(run, &"right")
 		&"punch_body": return await _step_punch(run, &"body")
-		&"shove": return await _step_shove(run)
 		&"wrist": return await _step_wrist(run)
 		&"strike": return await _step_strike(run)
 		&"target": return await _step_target(run)
@@ -257,50 +252,6 @@ func _step_punch(run: int, mode: StringName) -> float:
 	if not await _wait(1.0, run):
 		return 0.0
 	return 1.0 if blocked else 0.0
-
-func _step_shove(run: int) -> float:
-	_engage()
-	var cam := _cam()
-	var base_y := cam.global_position.y
-	var base_p := _flat(cam)
-	_say("He's about to shove you - bend your knees, hands up, step back!")
-	var state := {"impact": false}
-	var cb := func(_kind: StringName) -> void:
-		state["impact"] = true
-	Events.attacker_attack_impact.connect(cb)
-	Events.attacker_play.emit(&"shove")
-	Events.countdown.emit(_impact_time(&"shove"))
-	var braced := false
-	var stepped := false
-	var since := -1.0   # seconds since impact, -1 before it
-	var total := 0.0
-	while since < 1.5 and total < 6.0 and _alive(run):
-		await get_tree().process_frame
-		var dt := get_process_delta_time()
-		total += dt
-		if state["impact"] and since < 0.0:
-			since = 0.0
-		elif since >= 0.0:
-			since += dt
-		cam = _cam()
-		if since < 0.3 and (cam.global_position.y <= base_y - brace_drop or Input.is_key_pressed(debug_key_brace)):
-			braced = true
-		if since >= 0.0 and (_flat(cam).distance_to(base_p) >= step_back_distance or Input.is_key_pressed(debug_key_retreat)):
-			stepped = true
-	Events.attacker_attack_impact.disconnect(cb)
-	Events.countdown.emit(0.0)
-	if not _alive(run):
-		return 0.0
-	var score := (0.5 if braced else 0.0) + (0.5 if stepped else 0.0)
-	if braced and stepped:
-		_say("Balanced and moved away - well done")
-	elif braced:
-		_say("Good stance, but also step back out of reach", false)
-	elif stepped:
-		_say("You stepped back - lower your stance too", false)
-	else:
-		_say("You were pushed off balance - bend your knees and step back", false)
-	return score
 
 func _step_wrist(run: int) -> float:
 	_engage()

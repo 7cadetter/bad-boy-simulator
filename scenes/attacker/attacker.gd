@@ -5,13 +5,14 @@ extends Node3D
 @export var grab_side = "left"
 @export var walk_speed = 1.0
 @export var back_speed = 0.6
+@export var max_back_distance := 0.25   # most he can move backwards per step_back (m), so you can still reach him
 @export var turn_time = 0.5
 
 @export var impact_times := {&"punch": 0.9, &"punch_left": 0.9, &"punch_right": 0.9, &"body_shot": 0.9, &"shove": 1.0}
 # Slow-motion lead-up to an attack so the player has time to block.
 @export var slow_mo_clips: Array[StringName] = [&"punch", &"punch_left", &"punch_right", &"body_shot"]
-@export var slow_mo_start := 0.5     # fraction of the way to impact when slow-mo begins
-@export var slow_mo_window := 3.0    # real seconds from slow-mo start until the hit lands
+@export var slow_mo_speed := 0.15    # animation playback speed during slow-mo
+@export var slow_mo_window := 2.0    # real seconds of slow-mo until the hit lands (shorter window = slow-mo starts later)
 @export var grab_contact_delay = 1.0   # seconds into grab_wrist when the hand reaches the wrist
 
 
@@ -29,6 +30,7 @@ const HIT_ZONE_SCRIPT := preload("res://scenes/attacker/hit_zone.gd")
 }
 
 var move_speed = 0.0
+var _back_travelled := 0.0
 
 var q1:Quaternion
 var q2:Quaternion
@@ -55,6 +57,10 @@ func _physics_process(delta: float) -> void:
 				move_speed = walk_speed
 		basis = Basis(q1.slerp(q2, t))
 	position += basis.z * move_speed * delta
+	if move_speed < 0.0:
+		_back_travelled += absf(move_speed) * delta
+		if _back_travelled >= max_back_distance:
+			move_speed = 0.0
 
 func _on_attacker_play(anim: StringName) -> void:
 	var clip: StringName = anim
@@ -71,6 +77,7 @@ func _on_attacker_play(anim: StringName) -> void:
 			move_speed = walk_speed
 		if anim == "step_back" or anim == "back_off":
 			move_speed = -back_speed
+			_back_travelled = 0.0
 		if anim == "grab_wrist":
 			var tk := _token
 			get_tree().create_timer(grab_contact_delay).timeout.connect(_delayed_grab_contact.bind(tk))
@@ -104,6 +111,7 @@ func _on_attack_blocked(where: Vector3) -> void:
 
 func reset() -> void:
 	_token += 1
+	_back_travelled = 0.0
 	$AnimationPlayer.speed_scale = 1.0
 	move_speed = 0.0
 	t = 1.0
@@ -185,7 +193,7 @@ func _make_weak_zones() -> void:
 func get_impact_delay(anim: StringName) -> float:
 	var impact: float = impact_times.get(anim, 1.0)
 	if slow_mo_clips.has(anim):
-		return impact * slow_mo_start + slow_mo_window
+		return maxf(impact - slow_mo_speed * slow_mo_window, 0.0) + slow_mo_window
 	return impact
 
 func _schedule_impact(anim: StringName) -> void:
@@ -193,8 +201,8 @@ func _schedule_impact(anim: StringName) -> void:
 		return
 	var impact: float = impact_times[anim]
 	if slow_mo_clips.has(anim):
-		var t1 := impact * slow_mo_start
-		var speed := maxf((impact - t1) / slow_mo_window, 0.05)
+		var t1 := maxf(impact - slow_mo_speed * slow_mo_window, 0.0)
+		var speed := slow_mo_speed
 		get_tree().create_timer(t1).timeout.connect(_begin_slow_mo.bind(_token, speed))
 	get_tree().create_timer(get_impact_delay(anim)).timeout.connect(_delayed_impact.bind(_token, anim))
 

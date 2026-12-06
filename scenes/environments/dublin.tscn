@@ -1,0 +1,71 @@
+[gd_scene format=3 uid="uid://bojthpjj5d2w4"]
+
+[ext_resource type="PackedScene" uid="uid://027xyv13edvm" path="res://scenes/attacker/Attacker.tscn" id="1_qobdb"]
+[ext_resource type="PackedScene" path="res://scenes/environments/dublin_props.tscn" id="2_props"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_e40gd"]
+top_radius = 0.25
+bottom_radius = 0.25
+height = 1.7
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_dmdfs"]
+top_radius = 0.05
+bottom_radius = 0.08
+height = 3.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_63d60"]
+albedo_color = Color(0.61909187, 0.6864649, 0.6298036, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_kos3n"]
+size = Vector3(0.2, 0.2, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dmdfs"]
+albedo_color = Color(0.8627451, 0.627451, 0, 1)
+emission_enabled = true
+emission = Color(1, 0.8, 0.5019608, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_63d60"]
+top_radius = 0.08
+bottom_radius = 1.5
+height = 120.0
+radial_segments = 12
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jqbrp"]
+albedo_color = Color(0.78431374, 0.8, 0.8156863, 1)
+metallic = 0.9
+roughness = 0.25
+
+[node name="Dublin" type="Node3D" unique_id=1809432531]
+
+[node name="Attacker" parent="." unique_id=1065987027 instance=ExtResource("1_qobdb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+
+[node name="PlayerMarker" type="MeshInstance3D" parent="." unique_id=424519692]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+mesh = SubResource("CylinderMesh_e40gd")
+
+[node name="Lampost" type="Node3D" parent="." unique_id=551945790]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -2.5)
+
+[node name="Pole" type="MeshInstance3D" parent="Lampost" unique_id=1180012541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+mesh = SubResource("CylinderMesh_dmdfs")
+surface_material_override/0 = SubResource("StandardMaterial3D_63d60")
+
+[node name="Lantern" type="MeshInstance3D" parent="Lampost" unique_id=1128101222]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0.20397568)
+mesh = SubResource("BoxMesh_kos3n")
+surface_material_override/0 = SubResource("StandardMaterial3D_dmdfs")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Lampost" unique_id=882976513]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+light_color = Color(1, 0.8509804, 0.6, 1)
+
+[node name="Spire" type="MeshInstance3D" parent="." unique_id=2011090210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 60, -40)
+mesh = SubResource("CylinderMesh_63d60")
+surface_material_override/0 = SubResource("StandardMaterial3D_jqbrp")
+
+[node name="DublinProps" parent="." instance=ExtResource("2_props")]

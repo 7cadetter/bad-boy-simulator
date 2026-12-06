@@ -6,10 +6,10 @@
 [ext_resource type="Script" uid="uid://bdnlv76ammeic" path="res://scripts/interaction/gesture_detector.gd" id="4_tbgi4"]
 [ext_resource type="Script" uid="uid://bne7ljqvw0s7y" path="res://scripts/interaction/wrist_escape.gd" id="5_tefeu"]
 [ext_resource type="PackedScene" uid="uid://027xyv13edvm" path="res://scenes/attacker/Attacker.tscn" id="6_attk"]
-[ext_resource type="Script" path="res://scripts/scenarios/scenario_runner.gd" id="7_stg3"]
-[ext_resource type="Script" path="res://scripts/ui/feedback_label.gd" id="9_fb"]
-[ext_resource type="Script" path="res://scripts/ui/countdown_label.gd" id="10_cd"]
-[ext_resource type="Script" path="res://scripts/menu/home_menu.gd" id="8_menu"]
+[ext_resource type="Script" uid="uid://6fiut2utaoyf" path="res://scripts/scenarios/scenario_runner.gd" id="7_stg3"]
+[ext_resource type="Script" uid="uid://bu5o7k0n4ebmf" path="res://scripts/menu/home_menu.gd" id="8_menu"]
+[ext_resource type="Script" uid="uid://bl8gqsupun3cd" path="res://scripts/ui/feedback_label.gd" id="9_fb"]
+[ext_resource type="Script" uid="uid://smnrfxb0nx6w" path="res://scripts/ui/countdown_label.gd" id="10_cd"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_akxyx"]
 radius = 0.08
@@ -36,6 +36,17 @@ size = Vector2(10, 10)
 
 [sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_abq8m"]
 
+[sub_resource type="CylinderMesh" id="CylinderMesh_choun"]
+top_radius = 0.08
+bottom_radius = 1.5
+height = 120.0
+radial_segments = 12
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ya4ey"]
+albedo_color = Color(0.78431374, 0.8, 0.8156863, 1)
+metallic = 0.9
+roughness = 0.25
+
 [node name="Main" type="Node3D" unique_id=1239489065]
 script = ExtResource("1_0wfyh")
 
@@ -43,6 +54,28 @@ script = ExtResource("1_0wfyh")
 script = ExtResource("2_jyhfs")
 
 [node name="XRCamera3D" type="XRCamera3D" parent="XROrigin3D" unique_id=2115563321]
+
+[node name="FeedbackLabel" type="Label3D" parent="XROrigin3D/XRCamera3D" unique_id=205811616]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -1)
+pixel_size = 0.0012
+no_depth_test = true
+render_priority = 10
+outline_render_priority = 9
+font_size = 64
+outline_size = 16
+autowrap_mode = 2
+width = 900.0
+script = ExtResource("9_fb")
+
+[node name="CountdownLabel" type="Label3D" parent="XROrigin3D/XRCamera3D" unique_id=1241409970]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -1)
+pixel_size = 0.002
+no_depth_test = true
+render_priority = 10
+outline_render_priority = 9
+font_size = 96
+outline_size = 20
+script = ExtResource("10_cd")
 
 [node name="LeftHand" type="XRController3D" parent="XROrigin3D" unique_id=171156872]
 tracker = &"left_hand"
@@ -86,38 +119,16 @@ mesh = SubResource("PlaneMesh_ie0vx")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=223373016]
 shape = SubResource("WorldBoundaryShape3D_abq8m")
 
-[node name="Attacker" parent="." instance=ExtResource("6_attk")]
+[node name="Attacker" parent="." unique_id=265625279 instance=ExtResource("6_attk")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
 
-[node name="ScenarioRunner" type="Node" parent="."]
+[node name="ScenarioRunner" type="Node" parent="." unique_id=985227643]
 script = ExtResource("7_stg3")
 
-[node name="HomeMenu" type="Node3D" parent="."]
+[node name="HomeMenu" type="Node3D" parent="." unique_id=1121922753]
 script = ExtResource("8_menu")
 
-[node name="FeedbackLabel" type="Label3D" parent="XROrigin3D/XRCamera3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -1)
-pixel_size = 0.0012
-no_depth_test = true
-render_priority = 10
-outline_render_priority = 9
-modulate = Color(1, 1, 1, 1)
-outline_modulate = Color(0, 0, 0, 1)
-text = ""
-font_size = 64
-outline_size = 16
-autowrap_mode = 2
-width = 900.0
-script = ExtResource("9_fb")
-
-[node name="CountdownLabel" type="Label3D" parent="XROrigin3D/XRCamera3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -1)
-pixel_size = 0.002
-no_depth_test = true
-render_priority = 10
-outline_render_priority = 9
-outline_modulate = Color(0, 0, 0, 1)
-text = ""
-font_size = 96
-outline_size = 20
-script = ExtResource("10_cd")
+[node name="Spire" type="MeshInstance3D" parent="." unique_id=438240904]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 60, -40)
+mesh = SubResource("CylinderMesh_choun")
+surface_material_override/0 = SubResource("StandardMaterial3D_ya4ey")

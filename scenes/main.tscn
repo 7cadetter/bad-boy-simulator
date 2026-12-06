@@ -10,6 +10,8 @@
 [ext_resource type="Script" uid="uid://bu5o7k0n4ebmf" path="res://scripts/menu/home_menu.gd" id="8_menu"]
 [ext_resource type="Script" uid="uid://bl8gqsupun3cd" path="res://scripts/ui/feedback_label.gd" id="9_fb"]
 [ext_resource type="Script" uid="uid://smnrfxb0nx6w" path="res://scripts/ui/countdown_label.gd" id="10_cd"]
+[ext_resource type="PackedScene" uid="uid://pl71p2861rp8" path="res://addons/hand_pose_detector/hands/LeftHandHumanoid.gltf" id="11_lh"]
+[ext_resource type="PackedScene" uid="uid://bnf6crykenhd2" path="res://addons/hand_pose_detector/hands/RightHandHumanoid.gltf" id="12_rh"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_akxyx"]
 radius = 0.08
@@ -30,6 +32,10 @@ height = 0.1
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tbgi4"]
 albedo_color = Color(0, 0, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_handmat"]
+transparency = 1
+albedo_color = Color(1, 1, 1, 0.6)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ie0vx"]
 size = Vector2(10, 10)
@@ -77,8 +83,7 @@ font_size = 96
 outline_size = 20
 script = ExtResource("10_cd")
 
-[node name="LeftHand" type="XRController3D" parent="XROrigin3D" unique_id=171156872]
-tracker = &"left_hand"
+[node name="LeftHand" type="Node3D" parent="XROrigin3D" unique_id=171156872]
 script = ExtResource("2_sugp2")
 
 [node name="HitArea" type="Area3D" parent="XROrigin3D/LeftHand" unique_id=2050783175]
@@ -90,9 +95,9 @@ shape = SubResource("SphereShape3D_akxyx")
 mesh = SubResource("SphereMesh_akxyx")
 surface_material_override/0 = SubResource("StandardMaterial3D_jyhfs")
 
-[node name="RightHand" type="XRController3D" parent="XROrigin3D" unique_id=118681333]
-tracker = &"right_hand"
+[node name="RightHand" type="Node3D" parent="XROrigin3D" unique_id=118681333]
 script = ExtResource("2_sugp2")
+side = &"right"
 
 [node name="HitArea" type="Area3D" parent="XROrigin3D/RightHand" unique_id=391317552]
 
@@ -108,6 +113,35 @@ script = ExtResource("4_tbgi4")
 
 [node name="WristEscape" type="Node" parent="XROrigin3D" unique_id=1835280923]
 script = ExtResource("5_tefeu")
+
+[node name="LeftController" type="XRController3D" parent="XROrigin3D" unique_id=361784106]
+tracker = &"left_hand"
+
+[node name="LeftTracked" type="XRNode3D" parent="XROrigin3D" unique_id=1378492845]
+tracker = &"/user/hand_tracker/left"
+show_when_tracked = true
+
+[node name="LeftHandHumanoid2" parent="XROrigin3D/LeftTracked" unique_id=130265726 instance=ExtResource("11_lh")]
+
+[node name="LeftHandHumanoidMesh" parent="XROrigin3D/LeftTracked/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(130265726, 869248391) index="0" unique_id=880052673]
+surface_material_override/0 = SubResource("StandardMaterial3D_handmat")
+
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftTracked/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(130265726, 869248391) index="1" unique_id=1813897642]
+
+[node name="RightController" type="XRController3D" parent="XROrigin3D" unique_id=1211347794]
+tracker = &"right_hand"
+
+[node name="RightTracked" type="XRNode3D" parent="XROrigin3D" unique_id=1568337322]
+tracker = &"/user/hand_tracker/right"
+show_when_tracked = true
+
+[node name="RightHandHumanoid2" parent="XROrigin3D/RightTracked" unique_id=1068141132 instance=ExtResource("12_rh")]
+
+[node name="RightHandHumanoidMesh" parent="XROrigin3D/RightTracked/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1068141132, 1307777859) index="0" unique_id=387430735]
+surface_material_override/0 = SubResource("StandardMaterial3D_handmat")
+
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightTracked/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1068141132, 1307777859) index="1" unique_id=848798595]
+hand_tracker = &"/user/hand_tracker/right"
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=688329411]
 
@@ -132,3 +166,6 @@ script = ExtResource("8_menu")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 60, -40)
 mesh = SubResource("CylinderMesh_choun")
 surface_material_override/0 = SubResource("StandardMaterial3D_ya4ey")
+
+[editable path="XROrigin3D/LeftTracked/LeftHandHumanoid2"]
+[editable path="XROrigin3D/RightTracked/RightHandHumanoid2"]

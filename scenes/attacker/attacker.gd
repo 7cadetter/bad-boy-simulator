@@ -8,11 +8,25 @@ extends Node3D
 @export var turn_time = 0.5
 
 @export var impact_times := {&"punch": 0.9, &"punch_left": 0.9, &"punch_right": 0.9, &"body_shot": 0.9, &"shove": 1.0}
+# Slow-motion lead-up to an attack so the player has time to block.
+@export var slow_mo_clips: Array[StringName] = [&"punch", &"punch_left", &"punch_right", &"body_shot"]
+@export var slow_mo_start := 0.5     # fraction of the way to impact when slow-mo begins
+@export var slow_mo_window := 3.0    # real seconds from slow-mo start until the hit lands
 @export var grab_contact_delay = 1.0   # seconds into grab_wrist when the hand reaches the wrist
 
 
 const FALLBACKS := {&"punch_left": &"punch", &"punch_right": &"punch", &"body_shot": &"punch", &"punch": &"shout", &"shove": &"shout", &"kick": &"shout"}
 const BURST = preload("res://scenes/effects/impact_burst.tscn")
+
+const HIT_ZONE_SCRIPT := preload("res://scenes/attacker/hit_zone.gd")
+
+# Small weak-point zones, attached to bones so they follow the animation.
+# pos is in the bone's local space (x = his left, y = up, z = forward). Tune in the Inspector.
+@export var weak_zones := {
+	"Chin": {"bone": "HeadBone", "pos": Vector3(0.0, 0.03, 0.1), "radius": 0.05},
+	"Face": {"bone": "HeadBone", "pos": Vector3(0.09, 0.1, 0.04), "radius": 0.06},
+	"Liver": {"bone": "ChestBone", "pos": Vector3(-0.1, -0.15, 0.07), "radius": 0.07},
+}
 
 var move_speed = 0.0
 
@@ -24,6 +38,7 @@ var _token := 0
 
 func _ready() -> void:
 	add_to_group("attacker")
+	_make_weak_zones()
 	_start_xform = transform
 	Events.attacker_reset.connect(reset)
 	Events.attacker_play.connect(_on_attacker_play)
@@ -48,8 +63,8 @@ func _on_attacker_play(anim: StringName) -> void:
 	if $AnimationPlayer.has_animation(clip):
 		_token += 1
 		print("attacker playing " + str(anim))
-		if impact_times.has(anim):
-			get_tree().create_timer(impact_times[anim]).timeout.connect(_delayed_impact.bind(_token, anim))
+		$AnimationPlayer.speed_scale = 1.0
+		_schedule_impact(anim)
 		$AnimationPlayer.play(clip, 0.2)
 		move_speed = 0.0
 		if anim == "approach":
@@ -73,6 +88,7 @@ func _on_attacker_hit(strength: float) -> void:
 		animation_player.play("stagger", 0.1)
 
 func _on_animation_player_animation_finished(anim_name: StringName) -> void:
+	$AnimationPlayer.speed_scale = 1.0
 	move_speed = 0.0
 	animation_player.play("idle", 0.2)
 	Events.attacker_finished.emit(anim_name)
@@ -88,6 +104,7 @@ func _on_attack_blocked(where: Vector3) -> void:
 
 func reset() -> void:
 	_token += 1
+	$AnimationPlayer.speed_scale = 1.0
 	move_speed = 0.0
 	t = 1.0
 	transform = _start_xform
@@ -96,6 +113,7 @@ func reset() -> void:
 # Put the attacker back in his starting orientation at a given z.
 func snap_to(z: float) -> void:
 	_token += 1
+	$AnimationPlayer.speed_scale = 1.0
 	move_speed = 0.0
 	t = 1.0
 	transform = _start_xform
@@ -108,6 +126,7 @@ func _delayed_grab_contact(tk: int) -> void:
 
 func _delayed_impact(tk: int, anim: StringName) -> void:
 	if tk == _token:
+		$AnimationPlayer.speed_scale = 1.0
 		Events.attacker_attack_impact.emit(anim)
 
 # Press Z (desktop) to show/hide the hit zones so you can see them follow the animation.
@@ -143,3 +162,42 @@ func _toggle_zone_debug() -> void:
 					mi.mesh = mesh
 					mi.material_override = m
 					zone.add_child(mi)
+
+func _make_weak_zones() -> void:
+	for zone_name in weak_zones:
+		var d: Dictionary = weak_zones[zone_name]
+		var bone := get_node_or_null("Model/GeneralSkeleton/" + str(d["bone"]))
+		if bone == null:
+			push_warning("weak zone " + str(zone_name) + ": bone attachment " + str(d["bone"]) + " not found")
+			continue
+		var zone := Area3D.new()
+		zone.name = zone_name
+		zone.set_script(HIT_ZONE_SCRIPT)
+		zone.position = d["pos"]
+		var shape := CollisionShape3D.new()
+		var sphere := SphereShape3D.new()
+		sphere.radius = d["radius"]
+		shape.shape = sphere
+		zone.add_child(shape)
+		bone.add_child(zone)
+
+# Real seconds from the start of the clip until the hit lands (includes the slow-mo stretch).
+func get_impact_delay(anim: StringName) -> float:
+	var impact: float = impact_times.get(anim, 1.0)
+	if slow_mo_clips.has(anim):
+		return impact * slow_mo_start + slow_mo_window
+	return impact
+
+func _schedule_impact(anim: StringName) -> void:
+	if not impact_times.has(anim):
+		return
+	var impact: float = impact_times[anim]
+	if slow_mo_clips.has(anim):
+		var t1 := impact * slow_mo_start
+		var speed := maxf((impact - t1) / slow_mo_window, 0.05)
+		get_tree().create_timer(t1).timeout.connect(_begin_slow_mo.bind(_token, speed))
+	get_tree().create_timer(get_impact_delay(anim)).timeout.connect(_delayed_impact.bind(_token, anim))
+
+func _begin_slow_mo(tk: int, speed: float) -> void:
+	if tk == _token:
+		$AnimationPlayer.speed_scale = speed

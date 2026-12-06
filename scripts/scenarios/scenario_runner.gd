@@ -32,10 +32,11 @@ const PUNCH_TEXT := {
 	&"right": "Another one - block it with your RIGHT hand!",
 	&"body": "Now a body shot - drop a hand down to cover your stomach!",
 }
-const TARGETS := [&"head", &"torso", &"head"]
+const TARGETS := [&"chin", &"face", &"liver"]
 const TARGET_TEXT := {
-	&"head": "Palm-heel strike the HEAD (orange marker)",
-	&"torso": "Palm strike the CHEST (orange marker)",
+	&"chin": "Palm-heel strike the CHIN (orange marker)",
+	&"face": "Strike the SIDE OF THE FACE (orange marker)",
+	&"liver": "Strike the LIVER - his right side, low under the ribs (orange marker)",
 }
 
 var _run := 0
@@ -120,8 +121,8 @@ func _attacker() -> Node:
 
 func _impact_time(clip: StringName) -> float:
 	var a := _attacker()
-	if a and "impact_times" in a:
-		return float(a.impact_times.get(clip, 1.0))
+	if a and a.has_method("get_impact_delay"):
+		return a.get_impact_delay(clip)
 	return 1.0
 
 func _engage() -> void:
@@ -233,7 +234,7 @@ func _step_punch(run: int, mode: StringName) -> float:
 	Events.countdown.emit(_impact_time(PUNCH_CLIPS[mode]))
 	var t := 0.0
 	var last_block := -10.0
-	while not state["impact"] and t < 3.0 and _alive(run):
+	while not state["impact"] and t < 8.0 and _alive(run):
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		if _block_pose(mode):
@@ -339,7 +340,7 @@ func _step_target(run: int) -> float:
 		if z == zone:
 			state["hit"] = true
 			state["strength"] = strength
-		else:
+		elif z in TARGETS:
 			_say("Wrong target - hit the orange marker", false)
 	Events.attacker_zone_hit.connect(cb)
 	Events.countdown.emit(target_timeout)

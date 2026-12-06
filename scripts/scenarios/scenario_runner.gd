@@ -389,4 +389,8 @@ func _add_marker(zone: StringName) -> Node3D:
 	mi.mesh = mesh
 	mi.material_override = m
 	area.add_child(mi)
+	var tween = mi.create_tween()
+	tween.set_loops()
+	tween.tween_property(mi, "scale", Vector3(1.25, 1.25, 1.25), 0.4)
+	tween.tween_property(mi, "scale", Vector3(1, 1, 1), 0.4)
 	return mi

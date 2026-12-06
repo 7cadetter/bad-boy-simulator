@@ -42,6 +42,7 @@ var _run := 0
 var _active := false
 var _target_i := 0
 var _hands: Array = []
+var _block_hand: Node3D = null
 
 func _ready() -> void:
 	Events.lesson_started.connect(start)
@@ -138,6 +139,7 @@ func _hand_nodes() -> Array:
 
 func _block_pose(mode: StringName) -> bool:
 	if Input.is_key_pressed(debug_key_block):
+		_block_hand = null
 		return true
 	var cam := _cam()
 	if cam == null:
@@ -151,8 +153,10 @@ func _block_pose(mode: StringName) -> bool:
 		if mode == &"body":
 			# hand lowered in front of the chest/stomach
 			if Vector2(d.x, d.z).length() < 0.5 and d.y < -0.3 and d.y > -0.9:
+				_block_hand = h
 				return true
 		elif d.length() < block_radius and d.y > -0.35:
+			_block_hand = h
 			return true
 	return false
 
@@ -241,6 +245,11 @@ func _step_punch(run: int, mode: StringName) -> float:
 	var blocked := (t - last_block) <= 0.5
 	if blocked:
 		_say("Blocked!")
+		var cam := _cam()
+		var where := cam.global_position - cam.global_basis.z * 0.4
+		if _block_hand:
+			where = _block_hand.global_position
+		Events.attack_blocked.emit(where)
 	else:
 		var hint := {&"left": "Block with your LEFT hand", &"right": "Block with your RIGHT hand", &"body": "Drop a hand to cover your body"}
 		_say("You got hit - " + hint[mode], false)

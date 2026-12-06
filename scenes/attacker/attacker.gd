@@ -5,12 +5,13 @@ extends Node3D
 @export var walk_speed = 1.0
 @export var back_speed = 0.6
 @export var turn_time = 0.5
-# Seconds into the clip when the attack lands. Tune per animation once the real clip exists.
+
 @export var impact_times := {&"punch": 0.9, &"punch_left": 0.9, &"punch_right": 0.9, &"body_shot": 0.9, &"shove": 1.0}
 @export var grab_contact_delay = 1.0   # seconds into grab_wrist when the hand reaches the wrist
 
-# Clips that don't exist yet fall back to a stand-in so scenarios still run.
+
 const FALLBACKS := {&"punch_left": &"punch", &"punch_right": &"punch", &"body_shot": &"punch", &"punch": &"shout", &"shove": &"shout", &"kick": &"shout"}
+const BURST = preload("res://scenes/effects/impact_burst.tscn")
 
 var move_speed = 0.0
 
@@ -26,6 +27,7 @@ func _ready() -> void:
 	Events.attacker_reset.connect(reset)
 	Events.attacker_play.connect(_on_attacker_play)
 	Events.attacker_hit.connect(_on_attacker_hit)
+	Events.attack_blocked.connect(_on_attack_blocked)
 	$AnimationPlayer.play("idle")
 
 func _physics_process(delta: float) -> void:
@@ -77,6 +79,11 @@ func _on_animation_player_animation_finished(anim_name: StringName) -> void:
 func grab_contact() -> void:
 	print("grab contact " + grab_side)
 	Events.attacker_grab_contact.emit(grab_side)
+	
+func _on_attack_blocked(where: Vector3) -> void:
+	var burst = BURST.instantiate()
+	get_tree().current_scene.add_child(burst)
+	burst.global_position = where
 
 func reset() -> void:
 	_token += 1
@@ -85,7 +92,7 @@ func reset() -> void:
 	transform = _start_xform
 	$AnimationPlayer.play("idle")
 
-# Put the attacker back in his starting orientation at a given z (used between scenario steps).
+# Put the attacker back in his starting orientation at a given z.
 func snap_to(z: float) -> void:
 	_token += 1
 	move_speed = 0.0

@@ -53,6 +53,12 @@ albedo_color = Color(0.78431374, 0.8, 0.8156863, 1)
 metallic = 0.9
 roughness = 0.25
 
+[sub_resource type="Environment" id="Environment_passthrough"]
+background_mode = 1
+background_color = Color(0, 0, 0, 0)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+
 [node name="Main" type="Node3D" unique_id=1239489065]
 script = ExtResource("1_0wfyh")
 
@@ -154,7 +160,7 @@ mesh = SubResource("PlaneMesh_ie0vx")
 shape = SubResource("WorldBoundaryShape3D_abq8m")
 
 [node name="Attacker" parent="." unique_id=265625279 instance=ExtResource("6_attk")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -3)
 
 [node name="ScenarioRunner" type="Node" parent="." unique_id=985227643]
 script = ExtResource("7_stg3")
@@ -163,9 +169,12 @@ script = ExtResource("7_stg3")
 script = ExtResource("8_menu")
 
 [node name="Spire" type="MeshInstance3D" parent="." unique_id=438240904]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 60, -40)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 45, -40)
 mesh = SubResource("CylinderMesh_choun")
 surface_material_override/0 = SubResource("StandardMaterial3D_ya4ey")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1400243306]
+environment = SubResource("Environment_passthrough")
 
 [editable path="XROrigin3D/LeftTracked/LeftHandHumanoid2"]
 [editable path="XROrigin3D/RightTracked/RightHandHumanoid2"]

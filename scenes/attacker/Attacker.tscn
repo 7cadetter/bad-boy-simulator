@@ -6,13 +6,13 @@
 [ext_resource type="Script" uid="uid://dt2040mwxkxvh" path="res://scenes/attacker/hit_zone.gd" id="1_ow5qw"]
 [ext_resource type="PackedScene" uid="uid://bsix40uceycgk" path="res://assets/models/attacker/attacker_body.fbx" id="2_p11cn"]
 [ext_resource type="Animation" uid="uid://bqiwr4sg1n3pj" path="res://assets/animations/guard_walk.res" id="3_g6hx5"]
-[ext_resource type="Animation" uid="uid://d3yld61o1g6dn" path="res://assets/animations/body_shot.res" id="4_41ghx"]
+[ext_resource type="Animation" uid="uid://bk2jnunniclxi" path="res://assets/animations/body_shot.res" id="4_41ghx"]
 [ext_resource type="Animation" uid="uid://brn41ba4fhnjh" path="res://assets/animations/hit_reaction.res" id="4_oexic"]
 [ext_resource type="Animation" uid="uid://cwqtr5evvc64f" path="res://assets/animations/shouting.res" id="6_4t0wt"]
 [ext_resource type="Animation" uid="uid://cx7dfwcr1r2mu" path="res://assets/animations/step_back.res" id="7_41ghx"]
 [ext_resource type="Animation" uid="uid://4755hd5ilimr" path="res://assets/animations/strutwalk.res" id="8_iudbi"]
-[ext_resource type="Animation" uid="uid://dvlquld1mmu18" path="res://assets/animations/punch_left.res" id="8_x6m8h"]
-[ext_resource type="Animation" uid="uid://cax7l0olp8e7t" path="res://assets/animations/punch_right.res" id="9_mghnn"]
+[ext_resource type="Animation" uid="uid://cvfni0w4uimc1" path="res://assets/animations/punch_left.res" id="8_x6m8h"]
+[ext_resource type="Animation" uid="uid://qbsc81sfy3pw" path="res://assets/animations/punch_right.res" id="9_mghnn"]
 [ext_resource type="Animation" uid="uid://bndl8su521n2e" path="res://assets/animations/walk_away.res" id="9_x6m8h"]
 [ext_resource type="Script" uid="uid://boo2catepmcnc" path="res://scenes/attacker/attacker.gd" id="10_attk"]
 
@@ -103,8 +103,14 @@ _data = {
 [sub_resource type="SphereShape3D" id="SphereShape3D_e40gd"]
 radius = 0.15
 
+[sub_resource type="SphereShape3D" id="SphereShape3D_dmdfs"]
+radius = 0.05
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_e40gd"]
 size = Vector3(0.45, 0.6, 0.3)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_63d60"]
+radius = 0.08
 
 [node name="Attacker" type="Node3D" unique_id=1065987027]
 script = ExtResource("10_attk")
@@ -194,6 +200,13 @@ script = ExtResource("1_ow5qw")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Model/GeneralSkeleton/HeadBone/Head" unique_id=1825259750]
 shape = SubResource("SphereShape3D_e40gd")
 
+[node name="Nose" type="Area3D" parent="Model/GeneralSkeleton/HeadBone" unique_id=1859477558]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0.11)
+script = ExtResource("1_ow5qw")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Model/GeneralSkeleton/HeadBone/Nose" unique_id=497971446]
+shape = SubResource("SphereShape3D_dmdfs")
+
 [node name="ChestBone" type="BoneAttachment3D" parent="Model/GeneralSkeleton" index="8" unique_id=852903980]
 transform = Transform3D(0.7907944, -0.10479801, -0.6030437, 0.034021873, 0.9912363, -0.12764464, 0.61113554, 0.08042397, 0.78742945, 0.004405191, 1.0714569, -0.025428245)
 bone_name = "Chest"
@@ -205,6 +218,18 @@ script = ExtResource("1_ow5qw")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Model/GeneralSkeleton/ChestBone/Torso" unique_id=302843431]
 shape = SubResource("BoxShape3D_e40gd")
+
+[node name="HipsBone" type="BoneAttachment3D" parent="Model/GeneralSkeleton" index="9" unique_id=1082930615]
+transform = Transform3D(0.69175875, -0.0005105138, -0.7221285, 0.06868126, 0.9955131, 0.065089025, 0.71885514, -0.094622605, 0.68868995, 0.006974688, 0.8396982, -0.0101969065)
+bone_name = "Hips"
+bone_idx = 0
+
+[node name="Groin" type="Area3D" parent="Model/GeneralSkeleton/HipsBone" unique_id=756160877]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0.1)
+script = ExtResource("1_ow5qw")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Model/GeneralSkeleton/HipsBone/Groin" unique_id=1974262542]
+shape = SubResource("SphereShape3D_63d60")
 
 [connection signal="animation_finished" from="AnimationPlayer" to="." method="_on_animation_player_animation_finished"]
 [connection signal="area_entered" from="Model/GeneralSkeleton/HeadBone/Head" to="Model/GeneralSkeleton/HeadBone/Head" method="_on_area_entered"]

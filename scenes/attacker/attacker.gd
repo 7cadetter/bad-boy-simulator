@@ -2,21 +2,34 @@ extends Node3D
 @onready var animation_player = $AnimationPlayer
 
 @export var stagger_speed = 1.5
-@export var grab_side = "right"
+@export var grab_side = "left"
 @export var walk_speed = 1.0
 @export var back_speed = 0.6
 @export var turn_time = 0.5
+
+@export var impact_times := {&"punch": 0.9, &"punch_left": 0.9, &"punch_right": 0.9, &"body_shot": 0.9, &"shove": 1.0}
+@export var grab_contact_delay = 1.0   # seconds into grab_wrist when the hand reaches the wrist
+
+
+const FALLBACKS := {&"punch_left": &"punch", &"punch_right": &"punch", &"body_shot": &"punch", &"punch": &"shout", &"shove": &"shout", &"kick": &"shout"}
+const BURST = preload("res://scenes/effects/impact_burst.tscn")
 
 var move_speed = 0.0
 
 var q1:Quaternion
 var q2:Quaternion
 var t = 1.0
+var _start_xform: Transform3D
+var _token := 0
 
 func _ready() -> void:
+	add_to_group("attacker")
+	_start_xform = transform
+	Events.attacker_reset.connect(reset)
 	Events.attacker_play.connect(_on_attacker_play)
 	Events.attacker_hit.connect(_on_attacker_hit)
-	animation_player.play("idle")
+	Events.attack_blocked.connect(_on_attack_blocked)
+	$AnimationPlayer.play("idle")
 
 func _physics_process(delta: float) -> void:
 	if t < 1.0:
@@ -29,14 +42,23 @@ func _physics_process(delta: float) -> void:
 	position += basis.z * move_speed * delta
 
 func _on_attacker_play(anim: StringName) -> void:
-	if animation_player.has_animation(anim):
+	var clip: StringName = anim
+	while not $AnimationPlayer.has_animation(clip) and FALLBACKS.has(clip):
+		clip = FALLBACKS[clip]
+	if $AnimationPlayer.has_animation(clip):
+		_token += 1
 		print("attacker playing " + str(anim))
-		animation_player.play(anim, 0.2)
+		if impact_times.has(anim):
+			get_tree().create_timer(impact_times[anim]).timeout.connect(_delayed_impact.bind(_token, anim))
+		$AnimationPlayer.play(clip, 0.2)
 		move_speed = 0.0
 		if anim == "approach":
 			move_speed = walk_speed
 		if anim == "step_back" or anim == "back_off":
 			move_speed = -back_speed
+		if anim == "grab_wrist":
+			var tk := _token
+			get_tree().create_timer(grab_contact_delay).timeout.connect(_delayed_grab_contact.bind(tk))
 		if anim == "walk_away":
 			q1 = basis.get_rotation_quaternion()
 			q2 = q1 * Quaternion(Vector3.UP, PI)
@@ -58,3 +80,66 @@ func _on_animation_player_animation_finished(anim_name: StringName) -> void:
 func grab_contact() -> void:
 	print("grab contact " + grab_side)
 	Events.attacker_grab_contact.emit(grab_side)
+	
+func _on_attack_blocked(where: Vector3) -> void:
+	var burst = BURST.instantiate()
+	get_tree().current_scene.add_child(burst)
+	burst.global_position = where
+
+func reset() -> void:
+	_token += 1
+	move_speed = 0.0
+	t = 1.0
+	transform = _start_xform
+	$AnimationPlayer.play("idle")
+
+# Put the attacker back in his starting orientation at a given z.
+func snap_to(z: float) -> void:
+	_token += 1
+	move_speed = 0.0
+	t = 1.0
+	transform = _start_xform
+	position.z = z
+	$AnimationPlayer.play("idle")
+
+func _delayed_grab_contact(tk: int) -> void:
+	if tk == _token:
+		grab_contact()
+
+func _delayed_impact(tk: int, anim: StringName) -> void:
+	if tk == _token:
+		Events.attacker_attack_impact.emit(anim)
+
+# Press Z (desktop) to show/hide the hit zones so you can see them follow the animation.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_Z:
+		_toggle_zone_debug()
+
+func _toggle_zone_debug() -> void:
+	for zone in find_children("*", "Area3D", true, false):
+		var old := zone.get_node_or_null("ZoneDebug")
+		if old:
+			old.queue_free()
+			continue
+		for c in zone.get_children():
+			if c is CollisionShape3D:
+				var mesh: Mesh = null
+				if c.shape is SphereShape3D:
+					var s := SphereMesh.new()
+					s.radius = c.shape.radius
+					s.height = c.shape.radius * 2.0
+					mesh = s
+				elif c.shape is BoxShape3D:
+					var b := BoxMesh.new()
+					b.size = c.shape.size
+					mesh = b
+				if mesh:
+					var m := StandardMaterial3D.new()
+					m.albedo_color = Color(1, 0, 0, 0.35)
+					m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					var mi := MeshInstance3D.new()
+					mi.name = "ZoneDebug"
+					mi.mesh = mesh
+					mi.material_override = m
+					zone.add_child(mi)

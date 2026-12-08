@@ -24,9 +24,7 @@ const HIT_ZONE_SCRIPT := preload("res://scenes/attacker/hit_zone.gd")
 # Small weak-point zones, attached to bones so they follow the animation.
 # pos is in the bone's local space (x = his left, y = up, z = forward). Tune in the Inspector.
 @export var weak_zones := {
-	"Chin": {"bone": "HeadBone", "pos": Vector3(0.0, 0.03, 0.1), "radius": 0.05},
-	"Face": {"bone": "HeadBone", "pos": Vector3(0.09, 0.1, 0.04), "radius": 0.06},
-	"Liver": {"bone": "ChestBone", "pos": Vector3(-0.1, -0.15, 0.07), "radius": 0.07},
+	"Solar": {"bone": "ChestBone", "pos": Vector3(0.0, -0.02, 0.1), "radius": 0.09},
 }
 
 var move_speed = 0.0

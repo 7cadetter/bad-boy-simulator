@@ -10,6 +10,29 @@ extends Node3D
 	{"id": &"weak_points", "title": "Weak\nPoints", "ready": true},
 	{"id": &"final_scenario", "title": "Final\nScenario", "ready": true},
 ]
+# Shown on an instruction screen before each scenario starts. Edit the text here.
+const INSTRUCTIONS := {
+	&"guard_retreat": {
+		"title": "Guard & Retreat",
+		"body": "A man is walking toward you and shouting. Your goal is to stay calm and get away safely.\n\n1. Raise both hands in front of you, palms out, at chest height.\n2. Hold that guard while he shouts - it shows you are not a target.\n3. Keep your hands up and step back, away from him.",
+	},
+	&"block_punch": {
+		"title": "Block a Punch",
+		"body": "He is going to throw punches. Keep your hands up near your head and block each one.\n\n1. First punch: block with your LEFT hand.\n2. Second punch: block with your RIGHT hand.\n3. Body shot: drop a hand down to cover your stomach.\n\nTime is slowed down so you can react.",
+	},
+	&"wrist_grab": {
+		"title": "Wrist Grab",
+		"body": "He is going to grab your left wrist. Do not freeze.\n\n1. Twist your wrist and pull it free.\n2. Strike back with your palm.\n\nYour goal is to break his grip, then get away.",
+	},
+	&"weak_points": {
+		"title": "Weak Points",
+		"body": "Some parts of the body are much more vulnerable than others. Hit each orange marker with a palm strike.\n\n1. The nose.\n2. The solar plexus - just below the breastbone.\n3. The groin.",
+	},
+	&"final_scenario": {
+		"title": "Final Scenario",
+		"body": "Everything together, with no hints about what comes next.\n\n1. Raise your guard when he approaches.\n2. Block his punch.\n3. Break the wrist grab and strike back.\n4. Retreat to safety.",
+	},
+}
 @export var panel_size := Vector3(0.33, 0.22, 0.04)
 @export var spacing := 0.38
 @export var menu_height := 1.4
@@ -24,6 +47,9 @@ var _panels := {}   # id -> MeshInstance3D
 var _intro_active := true
 var _intro_nodes: Array[Node] = []
 var _intro_menu_area: Area3D = null
+
+var _instr_id: StringName = &""
+var _instr_nodes: Array[Node] = []
 
 func _ready() -> void:
 	_build()
@@ -172,6 +198,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == reopen_key:
 			_open_menu()
 		return
+	# Instruction screen
+	if _instr_id != &"":
+		if event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
+			_start_from_instructions()
+		elif event.keycode == reopen_key:
+			_close_instructions()
+			show_menu()
+		return
 	# Normal menu
 	if event.keycode == reopen_key:
 		show_menu()
@@ -217,8 +251,81 @@ func _select(id: StringName) -> void:
 		print("MENU: ", id, " is not ready yet")
 		_flash(id)
 		return
-	print("MENU: starting ", id)
+	print("MENU: instructions for ", id)
 	hide_menu()
+	_show_instructions(id)
+
+func _show_instructions(id: StringName) -> void:
+	if not INSTRUCTIONS.has(id):
+		_begin(id)
+		return
+	_instr_id = id
+	var info: Dictionary = INSTRUCTIONS[id]
+	var c := Vector3(0, 1.5, -menu_distance)
+
+	var bg := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(1.1, 1.0, 0.03)
+	bg.mesh = box
+	bg.material_override = _mat(Color(0.08, 0.1, 0.16))
+	bg.position = c
+	add_child(bg)
+	_instr_nodes.append(bg)
+
+	_instr_nodes.append(_add_intro_label(info["title"], c + Vector3(0, 0.4, 0.03), 0.003, Color.WHITE))
+
+	var body := _add_intro_label(info["body"], c + Vector3(-0.5, 0.28, 0.03), 0.0013, Color(0.9, 0.9, 0.9))
+	body.font_size = 44
+	body.width = 760.0
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	body.offset = Vector2(0, 0)
+	_instr_nodes.append(body)
+
+	var bpos := c + Vector3(0, -0.4, 0.03)
+	var btn := MeshInstance3D.new()
+	var bbox := BoxMesh.new()
+	bbox.size = Vector3(0.4, 0.14, 0.05)
+	btn.mesh = bbox
+	btn.material_override = _mat(Color(0.15, 0.6, 0.3))
+	btn.position = bpos
+	add_child(btn)
+	_instr_nodes.append(btn)
+	_instr_nodes.append(_add_intro_label("START  (Enter)", bpos + Vector3(0, 0, 0.03), 0.0018, Color.WHITE))
+
+	var area := Area3D.new()
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.4, 0.14, 0.15)
+	shape.shape = bs
+	area.add_child(shape)
+	area.position = bpos
+	area.area_entered.connect(_on_start_touched)
+	add_child(area)
+	_instr_nodes.append(area)
+
+func _on_start_touched(area: Area3D) -> void:
+	var hand := area.get_parent()
+	if hand != null and "velocity" in hand:
+		_start_from_instructions()
+
+func _start_from_instructions() -> void:
+	if _instr_id == &"":
+		return
+	var id := _instr_id
+	_close_instructions()
+	_begin(id)
+
+func _close_instructions() -> void:
+	_instr_id = &""
+	for n in _instr_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_instr_nodes.clear()
+
+func _begin(id: StringName) -> void:
+	print("MENU: starting ", id)
 	Events.scenario_selected.emit(id)
 	Events.lesson_started.emit(id)
 

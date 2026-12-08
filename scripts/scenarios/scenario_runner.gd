@@ -24,15 +24,15 @@ const SEQUENCES := {
 }
 const PUNCH_CLIPS := {&"left": &"punch_left", &"right": &"punch_right", &"body": &"body_shot"}
 const PUNCH_TEXT := {
-	&"left": "A punch is coming at your head - block it with your LEFT hand!",
-	&"right": "Another one - block it with your RIGHT hand!",
-	&"body": "Now a body shot - drop a hand down to cover your stomach!",
+	&"left": "The bad boy is throwing a punch! Block it with your LEFT hand!",
+	&"right": "Another one, block it with your RIGHT hand!",
+	&"body": "Now a body shot, drop a hand down to cover your stomach!",
 }
-const TARGETS := [&"chin", &"face", &"liver"]
+const TARGETS := [&"nose", &"solar", &"groin"]
 const TARGET_TEXT := {
-	&"chin": "Palm-heel strike the CHIN (orange marker)",
-	&"face": "Strike the SIDE OF THE FACE (orange marker)",
-	&"liver": "Strike the LIVER - his right side, low under the ribs (orange marker)",
+	&"nose": "Strike the NOSE (orange marker)",
+	&"solar": "Strike the SOLAR PLEXUS - just below the breastbone (orange marker)",
+	&"groin": "Strike the GROIN (orange marker)",
 }
 
 var _run := 0
@@ -178,7 +178,7 @@ func _wait_gesture(names: Array, timeout: float, run: int) -> float:
 func _step_approach(run: int) -> float:
 	Events.attacker_reset.emit()
 	await get_tree().process_frame
-	_say("The attacker is walking toward you...")
+	_say("The bad boy is walking toward you...")
 	Events.attacker_play.emit(&"approach")
 	if await _wait(approach_time, run):
 		Events.attacker_play.emit(&"idle")
@@ -187,20 +187,20 @@ func _step_approach(run: int) -> float:
 func _step_guard(run: int) -> float:
 	_engage()
 	Events.attacker_play.emit(&"shout")
-	_say("He's shouting. Hands up, palms out, stay calm - hold it.")
+	_say("He's getting aggressive! Keep your hands up and stay calm.")
 	var q := await _wait_gesture([&"guard_up", &"stay_back"], guard_timeout, run)
 	if not _alive(run):
 		return 0.0
 	if q < 0.0:
 		_say("Too slow - raise both hands in front of you", false)
 		return 0.0
-	_say("Good guard - he's hesitating")
+	_say("He's hesitating")
 	return 1.0
 
 func _step_retreat(run: int) -> float:
 	var cam := _cam()
 	var start := _flat(cam)
-	_say("Now back away to safety - keep your hands up")
+	_say("Now back away to safety and keep your hands up!")
 	Events.countdown.emit(retreat_timeout)
 	var t := 0.0
 	var done := false
@@ -213,7 +213,7 @@ func _step_retreat(run: int) -> float:
 		return 0.0
 	if done:
 		Events.attacker_play.emit(&"walk_away")
-		_say("Safe distance - the attacker backs off")
+		_say("Safe distance - the bad boy backs off")
 		return 1.0
 	_say("You didn't create distance - move away", false)
 	return 0.0
@@ -255,20 +255,20 @@ func _step_punch(run: int, mode: StringName) -> float:
 
 func _step_wrist(run: int) -> float:
 	_engage()
-	_say("He grabbed your left wrist - twist and pull it free!")
+	_say("He grabbed your left wrist, pull it free!")
 	Events.attacker_play.emit(&"grab_wrist")
 	var q := await _wait_gesture([&"wrist_escape"], escape_timeout, run)
 	if not _alive(run):
 		return 0.0
 	if q < 0.0:
-		_say("Still caught - twist and pull harder", false)
+		_say("Still caught, pull harder", false)
 		return 0.0
 	Events.attacker_play.emit(&"step_back")
 	_say("Free!")
 	return clampf(q, 0.0, 1.0)
 
 func _step_strike(run: int) -> float:
-	_say("Strike back with your palm!")
+	_say("Now strike back!")
 	var q := await _wait_gesture([&"palm_strike"], strike_timeout, run)
 	if not _alive(run):
 		return 0.0

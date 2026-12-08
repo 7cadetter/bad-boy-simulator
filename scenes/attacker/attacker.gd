@@ -55,8 +55,8 @@ func _physics_process(delta: float) -> void:
 			t = 1.0
 			if animation_player.current_animation == "walk_away":
 				move_speed = walk_speed
-		basis = Basis(q1.slerp(q2, t))
-	position += basis.z * move_speed * delta
+		basis = Basis(q1.slerp(q2, t)).scaled_local(scale)
+	position += basis.z.normalized() * move_speed * delta
 	if move_speed < 0.0:
 		_back_travelled += absf(move_speed) * delta
 		if _back_travelled >= max_back_distance:

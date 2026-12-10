@@ -30,6 +30,9 @@ const HIT_ZONE_SCRIPT := preload("res://scenes/attacker/hit_zone.gd")
 	"Solar": {"bone": "ChestBone", "pos": Vector3(0.0, -0.02, 0.1), "radius": 0.09},
 }
 
+@export var hit_cooldown := 1.0
+var _hit_cooldown_timer := 0.0
+
 var move_speed = 0.0
 var _back_travelled := 0.0
 
@@ -60,6 +63,8 @@ func _process(_delta: float) -> void:
 		_look_target.global_position = cam.global_position
 
 func _physics_process(delta: float) -> void:
+	if _hit_cooldown_timer > 0.0:
+		_hit_cooldown_timer -= delta
 	if t < 1.0:
 		t = t + delta / turn_time
 		if t >= 1.0:
@@ -101,6 +106,10 @@ func _on_attacker_play(anim: StringName) -> void:
 		print("attacker has no clip called " + str(anim))
 
 func _on_attacker_hit(strength: float) -> void:
+	# Ignore hits during cooldown.
+	if _hit_cooldown_timer > 0.0:
+		return
+	_hit_cooldown_timer = hit_cooldown
 	print("attacker hit " + str(strength))
 	$HurtSound.play()
 	if strength >= stagger_speed:
@@ -126,6 +135,7 @@ func _on_attack_blocked(where: Vector3) -> void:
 
 func reset() -> void:
 	_token += 1
+	_hit_cooldown_timer = 0.0
 	_back_travelled = 0.0
 	$AnimationPlayer.speed_scale = 1.0
 	move_speed = 0.0
@@ -137,6 +147,7 @@ func reset() -> void:
 # Put the attacker back in his starting orientation at a given z.
 func snap_to(z: float) -> void:
 	_token += 1
+	_hit_cooldown_timer = 0.0
 	$AnimationPlayer.speed_scale = 1.0
 	move_speed = 0.0
 	t = 1.0

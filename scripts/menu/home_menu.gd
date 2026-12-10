@@ -51,6 +51,8 @@ const INSTRUCTIONS := {
 	},
 }
 
+var _completed_scenarios: Dictionary = {}
+
 @export var panel_size := Vector3(0.33, 0.22, 0.04)
 @export var spacing := 0.38
 @export var menu_height := 1.4
@@ -555,11 +557,14 @@ func hide_menu() -> void:
 		if c is Label3D and c not in _intro_nodes:
 			c.visible = false
 
-
 func show_menu() -> void:
 	_active = true
 	for id in _panels:
 		_panels[id].visible = true
+		if _completed_scenarios.has(id):
+			_panels[id].material_override = _mat(Color(0.102, 0.541, 0.251, 1.0))
+		else:
+			_panels[id].material_override = _mat(_color_for(_find(id)))
 	for c in get_children():
 		if c is Area3D and c != _intro_menu_area:
 			c.monitorable = true
@@ -567,7 +572,16 @@ func show_menu() -> void:
 		if c is Label3D and c not in _intro_nodes:
 			c.visible = true
 
-func _on_lesson_completed(_id: StringName, _score: float) -> void:
+func _set_scenario_completed(id: StringName) -> void:
+	if not _panels.has(id):
+		return
+	var panel: MeshInstance3D = _panels[id]
+	panel.material_override = _mat(Color(0.1, 0.75, 0.25))
+
+func _on_lesson_completed(id: StringName, score: float) -> void:
+	if score >= 1.0:
+		_completed_scenarios[id] = true
+		_set_scenario_completed(id)
 	await get_tree().create_timer(reopen_delay).timeout
 	play_menu_music()
 	show_menu()

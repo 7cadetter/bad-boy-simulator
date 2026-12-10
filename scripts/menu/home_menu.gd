@@ -1,5 +1,5 @@
 extends Node3D
-# Home menu: floating panels you touch with a hand (or press 1-5 on desktop).
+# Home menu: floating panels you touch with a hand (or press 1-6 on desktop).
 # Selecting one emits Events.scenario_selected(id) and Events.lesson_started(id).
 
 # ready=false shows "coming soon" until that scenario's controller exists.
@@ -9,6 +9,7 @@ extends Node3D
 	{"id": &"wrist_grab", "title": "Wrist\nGrab", "ready": true},
 	{"id": &"weak_points", "title": "Weak\nPoints", "ready": true},
 	{"id": &"final_scenario", "title": "Final\nScenario", "ready": true},
+	{"id": &"free_play", "title": "Free\nPlay", "ready": true, "row": 1, "color": Color(0.85, 0.15, 0.15)},
 ]
 # Shown on an instruction screen before each scenario starts. Edit the text here.
 const INSTRUCTIONS := {
@@ -27,6 +28,10 @@ const INSTRUCTIONS := {
 	&"weak_points": {
 		"title": "Weak Points",
 		"body": "Some parts of the body are much more vulnerable than others. Hit each orange marker with a palm strike.\n\n1. The nose.\n2. The solar plexus - just below the breastbone.\n3. The groin.",
+	},
+	&"free_play": {
+		"title": "Free Play",
+		"body": "No rules, beat him up for 60 seconds and score as high as you can!\n\n1. Weak spots score the most: nose, solar plexus and groin.\n2. The head and body score less.\n3. The faster your strike, the more points you get.",
 	},
 	&"final_scenario": {
 		"title": "Final Scenario",
@@ -59,12 +64,17 @@ func _ready() -> void:
 
 func _build() -> void:
 	_add_label("BAD BOY SIMULATOR", Vector3(0, menu_height + 0.45, -menu_distance), 0.004, Color.WHITE)
-	_add_label("Touch a scenario  (desktop: press 1-5, M = menu)", Vector3(0, menu_height + 0.32, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
+	_add_label("Touch a scenario  (desktop: press 1-6, M = menu)", Vector3(0, menu_height + 0.32, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
 	var n := scenarios.size()
+	var n_top := 0
+	for o in scenarios:
+		if o.get("row", 0) == 0:
+			n_top += 1
 	for i in n:
 		var s: Dictionary = scenarios[i]
-		var x := (i - (n - 1) / 2.0) * spacing
-		var pos := Vector3(x, menu_height, -menu_distance)
+		var row: int = s.get("row", 0)
+		var x := (i - (n_top - 1) / 2.0) * spacing if row == 0 else 0.0
+		var pos := Vector3(x, menu_height - row * (panel_size.y + 0.06), -menu_distance)
 
 		var mesh := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -174,6 +184,8 @@ func _create_intro_menu_button() -> void:
 	area.area_entered.connect(_on_intro_menu_touched)
 
 func _color_for(s: Dictionary) -> Color:
+	if s.has("color"):
+		return s["color"]
 	return Color(0.15, 0.45, 0.85) if s["ready"] else Color(0.3, 0.3, 0.35)
 
 func _mat(c: Color) -> StandardMaterial3D:

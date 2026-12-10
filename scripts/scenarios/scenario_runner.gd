@@ -28,6 +28,12 @@ const PUNCH_TEXT := {
 	&"right": "Another one, block it with your RIGHT hand!",
 	&"body": "Now a body shot, drop a hand down to cover your stomach!",
 }
+# Free play: points per hit = base for the zone x speed multiplier (0.5x slow ... 2x fast).
+const FREE_PLAY_TIME := 60.0
+const FREE_PLAY_TARGET := 3000.0   # score that counts as 100%
+const ZONE_BASE := {&"nose": 50, &"solar": 50, &"groin": 50, &"head": 40, &"torso": 20}
+const OTHER_BASE := 10
+const ZONE_LABEL := {&"nose": "NOSE", &"solar": "SOLAR PLEXUS", &"groin": "GROIN", &"head": "Head", &"torso": "Body"}
 const TARGETS := [&"nose", &"solar", &"groin"]
 const TARGET_TEXT := {
 	&"nose": "Strike the NOSE (orange marker)",
@@ -40,6 +46,11 @@ var _active := false
 var _target_i := 0
 var _hands: Array = []
 var _block_hand: Node3D = null
+var _fp_run := 0
+var _fp_score := 0
+var _fp_pending := false
+var _fp_best_pts := 0
+var _fp_best_zone: StringName = &""
 
 func _ready() -> void:
 	Events.lesson_started.connect(start)
@@ -56,6 +67,11 @@ func _say(text: String, good := true) -> void:
 	Events.feedback.emit(text, good)
 
 func start(id: StringName) -> void:
+	if Events.attacker_zone_hit.is_connected(_on_free_hit):
+		Events.attacker_zone_hit.disconnect(_on_free_hit)
+	if id == &"free_play":
+		_start_free_play()
+		return
 	if not SEQUENCES.has(id):
 		return
 	_run += 1
@@ -85,6 +101,60 @@ func start(id: StringName) -> void:
 	await get_tree().create_timer(2.0).timeout
 	if not _active and run == _run:
 		Events.attacker_reset.emit()
+
+func _start_free_play() -> void:
+	_run += 1
+	var run := _run
+	_active = true
+	_fp_run = run
+	_fp_score = 0
+	_fp_pending = false
+	_fp_best_pts = 0
+	Events.countdown.emit(0.0)
+	Events.attacker_reset.emit()
+	await get_tree().process_frame
+	_engage()
+	_say("Free play! Hit him - weak spots and fast punches score more.")
+	Events.attacker_zone_hit.connect(_on_free_hit)
+	Events.countdown.emit(FREE_PLAY_TIME)
+	if not await _wait(FREE_PLAY_TIME, run):
+		return
+	if Events.attacker_zone_hit.is_connected(_on_free_hit):
+		Events.attacker_zone_hit.disconnect(_on_free_hit)
+	Events.countdown.emit(0.0)
+	_say("Time! Final score: %d" % _fp_score)
+	print("FREE PLAY SCORE ", _fp_score)
+	_active = false
+	Events.lesson_completed.emit(&"free_play", clampf(_fp_score / FREE_PLAY_TARGET, 0.0, 1.0))
+	await get_tree().create_timer(2.0).timeout
+	if not _active and run == _run:
+		Events.attacker_reset.emit()
+
+func _free_points(zone: StringName, speed: float) -> int:
+	var base: int = ZONE_BASE.get(zone, OTHER_BASE)
+	var f := clampf(inverse_lerp(1.5, 5.0, speed), 0.0, 1.0)
+	return roundi(base * (0.5 + 1.5 * f))
+
+# One punch can touch overlapping zones (e.g. body + solar plexus), so wait a moment and score the best one.
+func _on_free_hit(zone: StringName, speed: float) -> void:
+	if not _active or _fp_run != _run:
+		return
+	var pts := _free_points(zone, speed)
+	if pts > _fp_best_pts:
+		_fp_best_pts = pts
+		_fp_best_zone = zone
+	if _fp_pending:
+		return
+	_fp_pending = true
+	var run := _run
+	await get_tree().create_timer(0.08).timeout
+	_fp_pending = false
+	if not _active or run != _run:
+		return
+	_fp_score += _fp_best_pts
+	var label: String = ZONE_LABEL.get(_fp_best_zone, String(_fp_best_zone))
+	_say("%s +%d    Score: %d" % [label, _fp_best_pts, _fp_score], ZONE_BASE.has(_fp_best_zone) and _fp_best_pts >= 50)
+	_fp_best_pts = 0
 
 func _do_step(step: StringName, run: int) -> float:
 	match step:

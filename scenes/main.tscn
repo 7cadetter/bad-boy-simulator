@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" uid="uid://bnf6crykenhd2" path="res://addons/hand_pose_detector/hands/RightHandHumanoid.gltf" id="12_rh"]
 [ext_resource type="AudioStream" uid="uid://dg71qa2ygilqt" path="res://audio/music/menu_music.ogg" id="13_trceg"]
 [ext_resource type="AudioStream" uid="uid://ck5xvv5pqx0du" path="res://audio/sound-effects/button-click.wav" id="14_jkv2x"]
+[ext_resource type="AudioStream" uid="uid://cumd3sij5x3p5" path="res://audio/music/game_music.ogg" id="15_jbj1t"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_akxyx"]
 radius = 0.08
@@ -132,10 +133,10 @@ show_when_tracked = true
 
 [node name="LeftHandHumanoid2" parent="XROrigin3D/LeftTracked" unique_id=130265726 instance=ExtResource("11_lh")]
 
-[node name="LeftHandHumanoidMesh" parent="XROrigin3D/LeftTracked/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(130265726, 869248391) index="0" unique_id=880052673]
+[node name="LeftHandHumanoidMesh" parent="XROrigin3D/LeftTracked/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(130265726, 638028936) index="0" unique_id=2020493929]
 surface_material_override/0 = SubResource("StandardMaterial3D_handmat")
 
-[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftTracked/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(130265726, 869248391) index="1" unique_id=1813897642]
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftTracked/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(130265726, 638028936) index="1" unique_id=1813897642]
 
 [node name="RightController" type="XRController3D" parent="XROrigin3D" unique_id=1211347794]
 tracker = &"right_hand"
@@ -146,10 +147,10 @@ show_when_tracked = true
 
 [node name="RightHandHumanoid2" parent="XROrigin3D/RightTracked" unique_id=1068141132 instance=ExtResource("12_rh")]
 
-[node name="RightHandHumanoidMesh" parent="XROrigin3D/RightTracked/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1068141132, 1307777859) index="0" unique_id=387430735]
+[node name="RightHandHumanoidMesh" parent="XROrigin3D/RightTracked/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1068141132, 691601767) index="0" unique_id=2129780062]
 surface_material_override/0 = SubResource("StandardMaterial3D_handmat")
 
-[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightTracked/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1068141132, 1307777859) index="1" unique_id=848798595]
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightTracked/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1068141132, 691601767) index="1" unique_id=848798595]
 hand_tracker = &"/user/hand_tracker/right"
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=688329411]
@@ -173,6 +174,8 @@ script = ExtResource("7_stg3")
 
 [node name="HomeMenu" type="Node3D" parent="." unique_id=1121922753]
 script = ExtResource("8_menu")
+menu_music = ExtResource("13_trceg")
+gameplay_music = ExtResource("15_jbj1t")
 
 [node name="SelectSound" type="AudioStreamPlayer3D" parent="HomeMenu" unique_id=678605209]
 stream = ExtResource("14_jkv2x")
@@ -186,7 +189,6 @@ surface_material_override/0 = SubResource("StandardMaterial3D_ya4ey")
 environment = SubResource("Environment_passthrough")
 
 [node name="BackgroundMusic" type="AudioStreamPlayer" parent="." unique_id=1519998778]
-stream = ExtResource("13_trceg")
 volume_db = -5.0
 autoplay = true
 

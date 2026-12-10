@@ -11,6 +11,7 @@ extends Node3D
 	{"id": &"final_scenario", "title": "Final\nScenario", "ready": true},
 	{"id": &"free_play", "title": "Free\nPlay", "ready": true, "row": 1, "color": Color(0.85, 0.15, 0.15)},
 ]
+
 # Shown on an instruction screen before each scenario starts. Edit the text here.
 const INSTRUCTIONS := {
 	&"guard_retreat": {
@@ -56,7 +57,14 @@ var _intro_menu_area: Area3D = null
 var _instr_id: StringName = &""
 var _instr_nodes: Array[Node] = []
 
+@export var menu_music: AudioStream
+@export var gameplay_music: AudioStream
+@export var music_fade_time := 0.5
+
+@onready var music_player: AudioStreamPlayer = $"../BackgroundMusic"
+
 func _ready() -> void:
+	play_menu_music()
 	_build()
 	_show_intro()
 	Events.lesson_completed.connect(_on_lesson_completed)
@@ -98,6 +106,40 @@ func _build() -> void:
 		area.position = pos
 		area.area_entered.connect(_on_touched.bind(s["id"]))
 		add_child(area)
+
+func play_menu_music() -> void:
+	_change_music(menu_music)
+
+func play_gameplay_music() -> void:
+	_change_music(gameplay_music)
+
+func _change_music(new_stream: AudioStream) -> void:
+	if new_stream == null:
+		return
+	# Already playing this song
+	if music_player.stream == new_stream and music_player.playing:
+		return
+	# Fade current music out
+	var fade_out := create_tween()
+	fade_out.tween_property(
+		music_player,
+		"volume_db",
+		-40.0,
+		music_fade_time
+	)
+	await fade_out.finished
+	# Change song
+	music_player.stream = new_stream
+	music_player.volume_db = -40.0
+	music_player.play()
+	# Fade new music in
+	var fade_in := create_tween()
+	fade_in.tween_property(
+		music_player,
+		"volume_db",
+		0.0,
+		music_fade_time
+	)
 
 func _show_intro() -> void:
 	_intro_active = true
@@ -383,8 +425,10 @@ func show_menu() -> void:
 
 func _on_lesson_completed(_id: StringName, _score: float) -> void:
 	await get_tree().create_timer(reopen_delay).timeout
+	play_menu_music()
 	show_menu()
 
 func _on_any_lesson_started(_id: StringName) -> void:
+	play_gameplay_music()
 	if _active:
 		hide_menu()

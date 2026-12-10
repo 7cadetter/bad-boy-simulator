@@ -16,29 +16,41 @@ extends Node3D
 const INSTRUCTIONS := {
 	&"guard_retreat": {
 		"title": "Guard & Retreat",
-		"body": "A man is walking toward you and shouting. Your goal is to stay calm and get away safely.\n\n1. Raise both hands in front of you, palms out, at chest height.\n2. Hold that guard while he shouts - it shows you are not a target.\n3. Keep your hands up and step back, away from him.",
+		"summary": "A man is walking toward you and shouting. Your goal is to stay calm and get away safely.",
+		"body": "1. Raise both hands in front of you, palms out, at chest height.\n\n2. Hold that guard while he shouts - it shows you are not a target.\n\n3. Keep your hands up and step back, away from him.",
 	},
+
 	&"block_punch": {
 		"title": "Block a Punch",
-		"body": "He is going to throw punches. Keep your hands up near your head and block each one.\n\n1. First punch: block with your LEFT hand.\n2. Second punch: block with your RIGHT hand.\n3. Body shot: drop a hand down to cover your stomach.\n\nTime is slowed down so you can react.",
+		"summary": "He is going to throw punches. Keep yourself protected and react to each attack.",
+		"body": "1. First punch: block with your LEFT hand.\n\n2. Second punch: block with your RIGHT hand.\n\n3. Body shot: drop a hand down to cover your stomach.\n\nTime is slowed down so you can react.",
 	},
+
 	&"wrist_grab": {
 		"title": "Wrist Grab",
-		"body": "He is going to grab your left wrist. Do not freeze.\n\n1. Twist your wrist and pull it free.\n2. Strike back with your palm.\n\nYour goal is to break his grip, then get away.",
+		"summary": "He is going to grab your left wrist. Stay calm, break free, and get away.",
+		"body": "1. Twist your wrist and pull it free.\n\n2. Strike back with your palm.\n\nYour goal is to break his grip, then get away.",
 	},
+
 	&"weak_points": {
 		"title": "Weak Points",
-		"body": "Some parts of the body are much more vulnerable than others. Hit each orange marker with a palm strike.\n\n1. The nose.\n2. The solar plexus - just below the breastbone.\n3. The groin.",
+		"summary": "Some parts of the body are more vulnerable than others. Learn to identify them.",
+		"body": "1. The nose.\n\n2. The solar plexus - just below the breastbone.\n\n3. The groin.\n\nHit each orange marker with a palm strike.",
 	},
+
 	&"free_play": {
 		"title": "Free Play",
-		"body": "No rules, beat him up for 60 seconds and score as high as you can!\n\n1. Weak spots score the most: nose, solar plexus and groin.\n2. The head and body score less.\n3. The faster your strike, the more points you get.",
+		"summary": "Practice your skills freely and see how high you can score.",
+		"body": "1. Weak spots score the most: nose, solar plexus and groin.\n\n2. The head and body score less.\n\n3. The faster your strike, the more points you get.",
 	},
+
 	&"final_scenario": {
 		"title": "Final Scenario",
-		"body": "Everything together, with no hints about what comes next.\n\n1. Raise your guard when he approaches.\n2. Block his punch.\n3. Break the wrist grab and strike back.\n4. Retreat to safety.",
+		"summary": "Put everything you've learned together and respond to the situation without hints.",
+		"body": "1. Raise your guard when he approaches.\n\n2. Block his punch.\n\n3. Break the wrist grab and strike back.\n\n4. Retreat to safety.",
 	},
 }
+
 @export var panel_size := Vector3(0.33, 0.22, 0.04)
 @export var spacing := 0.38
 @export var menu_height := 1.4
@@ -56,6 +68,9 @@ var _intro_menu_area: Area3D = null
 
 var _instr_id: StringName = &""
 var _instr_nodes: Array[Node] = []
+
+var _brief_id: StringName = &""
+var _brief_nodes: Array[Node] = []
 
 @export var menu_music: AudioStream
 @export var gameplay_music: AudioStream
@@ -245,13 +260,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == reopen_key:
 			_open_menu()
 		return
+	# Brief screen
+	if _brief_id != &"":
+		# I = open detailed instructions
+		if event.keycode == KEY_I:
+			_show_detailed_instructions()
+		# Enter / Space = skip instructions and enter scenario
+		elif event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
+			_start_from_brief()
+		return
 	# Instruction screen
 	if _instr_id != &"":
+		# Enter / Space = start scenario
 		if event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
 			_start_from_instructions()
-		elif event.keycode == reopen_key:
-			_close_instructions()
-			show_menu()
 		return
 	# Normal menu
 	if event.keycode == reopen_key:
@@ -302,7 +324,131 @@ func _select(id: StringName) -> void:
 	$SelectSound.play()
 	print("MENU: instructions for ", id)
 	hide_menu()
+	_show_brief(id)
+
+func _show_brief(id: StringName) -> void:
+	if not INSTRUCTIONS.has(id):
+		_begin(id)
+		return
+	_brief_id = id
+	var info: Dictionary = INSTRUCTIONS[id]
+	var c := Vector3(0, 1.5, -menu_distance)
+	# Background
+	var bg := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(1.1, 0.9, 0.03)
+	bg.mesh = box
+	bg.material_override = _mat(Color(0.08, 0.1, 0.16))
+	bg.position = c
+	add_child(bg)
+	_brief_nodes.append(bg)
+	# Title
+	var title := _add_intro_label(
+		info["title"],
+		c + Vector3(0, 0.32, 0.03),
+		0.003,
+		Color.WHITE
+	)
+	_brief_nodes.append(title)
+	# Short description only
+	var summary := _add_intro_label(
+		info["summary"],
+		c + Vector3(0, 0.05, 0.03),
+		0.0015,
+		Color(0.9, 0.9, 0.9)
+	)
+	summary.font_size = 44
+	summary.width = 700.0
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	summary.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_brief_nodes.append(summary)
+	# INSTRUCTIONS button
+	var ipos := c + Vector3(-0.25, -0.3, 0.03)
+	var ibtn := MeshInstance3D.new()
+	var ibox := BoxMesh.new()
+	ibox.size = Vector3(0.4, 0.14, 0.05)
+	ibtn.mesh = ibox
+	ibtn.material_override = _mat(Color(0.15, 0.45, 0.85))
+	ibtn.position = ipos
+	add_child(ibtn)
+	_brief_nodes.append(ibtn)
+	var ilabel := _add_intro_label(
+		"INSTRUCTIONS",
+		ipos + Vector3(0, 0, 0.03),
+		0.0014,
+		Color.WHITE
+	)
+	_brief_nodes.append(ilabel)
+	var iarea := Area3D.new()
+	var ishape := CollisionShape3D.new()
+	var ibs := BoxShape3D.new()
+	ibs.size = Vector3(0.4, 0.14, 0.15)
+	ishape.shape = ibs
+	iarea.add_child(ishape)
+	iarea.position = ipos
+	iarea.area_entered.connect(_on_instructions_touched)
+	add_child(iarea)
+	_brief_nodes.append(iarea)
+	# ENTER / START button
+	var epos := c + Vector3(0.25, -0.3, 0.03)
+	var ebtn := MeshInstance3D.new()
+	var ebox := BoxMesh.new()
+	ebox.size = Vector3(0.4, 0.14, 0.05)
+	ebtn.mesh = ebox
+	ebtn.material_override = _mat(Color(0.15, 0.6, 0.3))
+	ebtn.position = epos
+	add_child(ebtn)
+	_brief_nodes.append(ebtn)
+	var elabel := _add_intro_label(
+		"ENTER",
+		epos + Vector3(0, 0, 0.03),
+		0.0018,
+		Color.WHITE
+	)
+	_brief_nodes.append(elabel)
+	var earea := Area3D.new()
+	var eshape := CollisionShape3D.new()
+	var ebs := BoxShape3D.new()
+	ebs.size = Vector3(0.4, 0.14, 0.15)
+	eshape.shape = ebs
+	earea.add_child(eshape)
+	earea.position = epos
+	earea.area_entered.connect(_on_brief_enter_touched)
+	add_child(earea)
+	_brief_nodes.append(earea)
+
+func _on_instructions_touched(area: Area3D) -> void:
+	var hand := area.get_parent()
+	if hand != null and "velocity" in hand:
+		_show_detailed_instructions()
+
+func _on_brief_enter_touched(area: Area3D) -> void:
+	var hand := area.get_parent()
+	if hand != null and "velocity" in hand:
+		_start_from_brief()
+
+func _show_detailed_instructions() -> void:
+	if _brief_id == &"":
+		return
+	var id := _brief_id
+	_close_brief()
 	_show_instructions(id)
+
+func _start_from_brief() -> void:
+	if _brief_id == &"":
+		return
+	$SelectSound.play()
+	var id := _brief_id
+	_close_brief()
+	_begin(id)
+
+func _close_brief() -> void:
+	_brief_id = &""
+	for n in _brief_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_brief_nodes.clear()
 
 func _show_instructions(id: StringName) -> void:
 	if not INSTRUCTIONS.has(id):
@@ -311,7 +457,6 @@ func _show_instructions(id: StringName) -> void:
 	_instr_id = id
 	var info: Dictionary = INSTRUCTIONS[id]
 	var c := Vector3(0, 1.5, -menu_distance)
-
 	var bg := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(1.1, 1.0, 0.03)
@@ -320,9 +465,7 @@ func _show_instructions(id: StringName) -> void:
 	bg.position = c
 	add_child(bg)
 	_instr_nodes.append(bg)
-
 	_instr_nodes.append(_add_intro_label(info["title"], c + Vector3(0, 0.4, 0.03), 0.003, Color.WHITE))
-
 	var body := _add_intro_label(info["body"], c + Vector3(-0.5, 0.28, 0.03), 0.0013, Color(0.9, 0.9, 0.9))
 	body.font_size = 44
 	body.width = 760.0
@@ -331,7 +474,6 @@ func _show_instructions(id: StringName) -> void:
 	body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	body.offset = Vector2(0, 0)
 	_instr_nodes.append(body)
-
 	var bpos := c + Vector3(0, -0.4, 0.03)
 	var btn := MeshInstance3D.new()
 	var bbox := BoxMesh.new()
@@ -342,7 +484,6 @@ func _show_instructions(id: StringName) -> void:
 	add_child(btn)
 	_instr_nodes.append(btn)
 	_instr_nodes.append(_add_intro_label("START", bpos + Vector3(0, 0, 0.03), 0.0018, Color.WHITE))
-
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()
 	var bs := BoxShape3D.new()

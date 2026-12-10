@@ -66,6 +66,8 @@ var _intro_active := true
 var _intro_nodes: Array[Node] = []
 var _intro_menu_area: Area3D = null
 
+var _button_locked := false
+
 var _instr_id: StringName = &""
 var _instr_nodes: Array[Node] = []
 
@@ -183,7 +185,6 @@ func _show_intro() -> void:
 	_intro_nodes.append(title)
 	_create_intro_menu_button()
 
-
 func _add_intro_label(
 	text: String,
 	pos: Vector3,
@@ -198,6 +199,15 @@ func _add_intro_label(
 	l.position = pos
 	add_child(l)
 	return l
+
+func _try_button_action(action: Callable) -> void:
+	if _button_locked:
+		return
+	_button_locked = true
+	action.call()
+	# Give the hand time to move away before another button can be pressed.
+	await get_tree().create_timer(1.0).timeout
+	_button_locked = false
 
 func _create_intro_menu_button() -> void:
 	var pos := Vector3(0, 1.1, -1.1)
@@ -304,7 +314,7 @@ func _open_menu() -> void:
 func _on_touched(area: Area3D, id: StringName) -> void:
 	var hand := area.get_parent()
 	if hand != null and "velocity" in hand:
-		_select(id)
+		_try_button_action(func(): _select(id))
 
 func _on_intro_menu_touched(area: Area3D) -> void:
 	if not _intro_active:
@@ -421,12 +431,12 @@ func _show_brief(id: StringName) -> void:
 func _on_instructions_touched(area: Area3D) -> void:
 	var hand := area.get_parent()
 	if hand != null and "velocity" in hand:
-		_show_detailed_instructions()
+		_try_button_action(_show_detailed_instructions)
 
 func _on_brief_enter_touched(area: Area3D) -> void:
 	var hand := area.get_parent()
 	if hand != null and "velocity" in hand:
-		_start_from_brief()
+		_try_button_action(_start_from_brief)
 
 func _show_detailed_instructions() -> void:
 	if _brief_id == &"":
@@ -498,7 +508,7 @@ func _show_instructions(id: StringName) -> void:
 func _on_start_touched(area: Area3D) -> void:
 	var hand := area.get_parent()
 	if hand != null and "velocity" in hand:
-		_start_from_instructions()
+		_try_button_action(_start_from_instructions)
 
 func _start_from_instructions() -> void:
 	if _instr_id == &"":

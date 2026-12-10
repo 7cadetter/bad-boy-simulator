@@ -14,6 +14,9 @@ extends Node3D
 @export var slow_mo_speed := 0.15    # animation playback speed during slow-mo
 @export var slow_mo_window := 2.0    # real seconds of slow-mo until the hit lands (shorter window = slow-mo starts later)
 @export var grab_contact_delay = 1.0   # seconds into grab_wrist when the hand reaches the wrist
+# Clips where he turns his head to look straight at the player, and how fast it blends in/out.
+@export var look_clips: Array[StringName] = [&"shout"]
+@export var look_blend_time := 0.3
 
 
 const FALLBACKS := {&"punch_left": &"punch", &"punch_right": &"punch", &"body_shot": &"punch", &"punch": &"shout", &"shove": &"shout", &"kick": &"shout"}
@@ -35,16 +38,26 @@ var q2:Quaternion
 var t = 1.0
 var _start_xform: Transform3D
 var _token := 0
+var _look: LookAtModifier3D      # turns his head towards the player
+var _look_target: Node3D         # follows the player's head (the headset camera)
+var _look_tween: Tween
 
 func _ready() -> void:
 	add_to_group("attacker")
 	_make_weak_zones()
+	_make_head_look()
 	_start_xform = transform
 	Events.attacker_reset.connect(reset)
 	Events.attacker_play.connect(_on_attacker_play)
 	Events.attacker_hit.connect(_on_attacker_hit)
 	Events.attack_blocked.connect(_on_attack_blocked)
 	$AnimationPlayer.play("idle")
+
+# Keep the look target on the player's head every frame.
+func _process(_delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if _look_target and cam:
+		_look_target.global_position = cam.global_position
 
 func _physics_process(delta: float) -> void:
 	if t < 1.0:
@@ -70,6 +83,7 @@ func _on_attacker_play(anim: StringName) -> void:
 		$AnimationPlayer.speed_scale = 1.0
 		_schedule_impact(anim)
 		$AnimationPlayer.play(clip, 0.2)
+		_set_look(look_clips.has(anim))
 		move_speed = 0.0
 		if anim == "approach":
 			move_speed = walk_speed
@@ -91,11 +105,13 @@ func _on_attacker_hit(strength: float) -> void:
 	$HurtSound.play()
 	if strength >= stagger_speed:
 		move_speed = 0.0
+		_set_look(false)
 		animation_player.play("stagger", 0.1)
 
 func _on_animation_player_animation_finished(anim_name: StringName) -> void:
 	$AnimationPlayer.speed_scale = 1.0
 	move_speed = 0.0
+	_set_look(false)
 	animation_player.play("idle", 0.2)
 	Events.attacker_finished.emit(anim_name)
 
@@ -115,6 +131,7 @@ func reset() -> void:
 	move_speed = 0.0
 	t = 1.0
 	transform = _start_xform
+	_set_look(false)
 	$AnimationPlayer.play("idle")
 
 # Put the attacker back in his starting orientation at a given z.
@@ -125,6 +142,7 @@ func snap_to(z: float) -> void:
 	t = 1.0
 	transform = _start_xform
 	position.z = z
+	_set_look(false)
 	$AnimationPlayer.play("idle")
 
 func _delayed_grab_contact(tk: int) -> void:
@@ -208,3 +226,33 @@ func _schedule_impact(anim: StringName) -> void:
 func _begin_slow_mo(tk: int, speed: float) -> void:
 	if tk == _token:
 		$AnimationPlayer.speed_scale = speed
+
+# Adds a LookAtModifier3D to his Head bone. It sits on top of the animation,
+# so he keeps shouting/gesturing but his face turns to the player.
+func _make_head_look() -> void:
+	var sk := get_node_or_null("Model/GeneralSkeleton") as Skeleton3D
+	if sk == null:
+		push_warning("head look: GeneralSkeleton not found")
+		return
+	_look_target = Node3D.new()
+	_look_target.name = "LookTarget"
+	_look_target.top_level = true   # moves in world space, not with him
+	add_child(_look_target)
+	_look = LookAtModifier3D.new()
+	_look.name = "LookAtPlayer"
+	_look.bone_name = "Head"
+	_look.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z   # his face points along +Z
+	_look.primary_rotation_axis = Vector3.AXIS_Y               # turn left/right first...
+	_look.use_secondary_rotation = true                         # ...then tilt up/down
+	_look.influence = 0.0                                       # off until he shouts
+	sk.add_child(_look)
+	_look.target_node = _look.get_path_to(_look_target)
+
+# Smoothly fade the head look on (1) or off (0) with a tween.
+func _set_look(on: bool) -> void:
+	if _look == null:
+		return
+	if _look_tween:
+		_look_tween.kill()
+	_look_tween = create_tween()
+	_look_tween.tween_property(_look, "influence", 1.0 if on else 0.0, look_blend_time)

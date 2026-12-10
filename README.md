@@ -1,4 +1,134 @@
-# Bad Boy Simulator Proposal
+# Bad Boy Simulator
+
+Name: Anmool Shah, Aron Mooney, Rachel Barry
+
+Student Number: 
+- Anmool Shah C23304331
+- Aron Mooney C23378476
+- Rachel Barry C23502299a
+
+Video: (youtube link)
+
+# Description of the project
+
+Bad Boy Simulator is a mixed reality game for the Meta Quest, built in Godot 4.7 with OpenXR. The game teaches self-defence to the player through a series of small courses. It uses hand tracking and passthrough, so a life-sized attacker stands in your real room and the player practices on him with their own hands.
+
+The game informs the player what to do in an encounter with a dangerous individual (the titular "bad boy"). It teaches that getting into a fight is always the last option. The first scenario is about holding your guard and getting away. It then teaches the player about blocking punches, escaping a wrist grab and striking the weak points of the body. The final scenario chains all of the lessons together, and the Free Play mode lets you hit the attacker for points.
+
+Each lesson starts with an instruction screen that explains the goal and the recommended actions, and has an on-screen countdown until the step fails.
+
+The six menu options are:
+
+| Scenario | Lesson |
+|-----------|-----------|
+| Guard & Retreat | Raise both hands with your palms out, hold your guard while he shouts, then step back |
+| Block a Punch | Block a punch with your left hand, then your right, then cover your stomach for a body shot (the punch is slowed down so you can react) |
+| Wrist Grab | Bad boy grabs your left wrist, you twist and pull it free, then strike back with your palm |
+| Weak Points | Strike the nose, the solar plexus and the groin as they are highlighted |
+| Final Scenario | Guard, block a punch, break a wrist grab, strike and retreat |
+| Free Play | 60 seconds to hit the bad boy, weak spots and faster strikes score more |
+
+# Instructions for use
+
+**On the Meta Quest**
+
+1. Install Bad Boy Simulator onto the Meta Quest headset.
+2. Enable hand tracking in the Meta Quest settings. 
+3. Put the headset on in a room with a space of about 2m in front of you.
+3. Start the game and press the MENU button on the intro screen by touching it with your hand.
+4. Touch a lesson panel with your hand to open its instruction screen, then touch the green START button to begin the lesson. Free Play is the red panel under the others.
+5. Follow the on-screen text and the timer. When a scenario ends the menu comes back.
+6. To re-centre the view, hold your hand out with your palm facing you and pich your index finger and thumb. The game follows the headset's recenter.
+
+**On desktop (testing, no headset)**
+
+| Key | Action |
+|-----------|-----------|
+| M | Open the menu |
+| 1 - 6 | Pick a scenario |
+| Enter / Space | Start from the instruction screen |
+| Q | Hold to allow left hand movement with mouse |
+| E | Hold to allow right hand movement with mouse |
+| R | Hold to simulate twisting hand |
+| K | Hold to simulate a block |
+| T | Hold to simulate stepping away |
+| B | Start the wrist grab scenario directly |
+| Z | Show the weak-point hit zones |
+
+# How it works
+
+**Structure.** The game is one scene (`scenes/main.tscn`) with an `XROrigin3D` holding the camera and the hands, the attacker, the menu and a `ScenarioRunner` node. Scripts talk to each other through a signal bus (`scripts/core/events.gd`, an autoload called `Events`), for example `lesson_started`, `attacker_zone_hit`, `feedback` and `countdown`, so the menu, the scenarios, the attacker and the on-screen text never reference each other directly.
+
+**Hands and hit detection.** `scripts/hand.gd` wraps each hand: it follows the tracked hand (`XRNode3D` with `XRHandModifier3D` hand models) when hand tracking data is available, otherwise the controller, and measures the hand's velocity every frame. Each hand has an `Area3D`. The attacker has small `Area3D` hit zones (`scenes/attacker/hit_zone.gd`) attached to his skeleton bones, so they follow the animation. Every physics frame a zone checks which hand areas overlap it, and if the hand is moving faster than a minimum speed it emits `attacker_zone_hit(zone, speed)`, plays a spark effect and a hurt sound.
+
+**The attacker.** `scenes/attacker/attacker.gd` plays the motion-captured animations (idle, walk, shouting, punch left/right, body shot, wrist grab, step back, hit reaction, walk away) in response to `attacker_play` signals. It turns to face the player, limits how far he can back off so you can still reach him, and slows the animation down (slow motion) just before a punch lands to give the player time to block.
+
+**Scenarios.** `scripts/scenarios/scenario_runner.gd` builds every scenario by chaining reusable steps (`approach`, `guard`, `punch_left`, `punch_right`, `punch_body`, `wrist`, `strike`, `target`, `retreat`). Each step shows instructions, starts a countdown, waits for the player's action (a guard pose, a hand near the head, a wrist twist, a fast palm strike on the right zone, or distance walked) and returns a score from 0 to 1. The scenario score is the average of its steps.
+
+**Free Play scoring.** Points per hit = zone base x speed multiplier. The weak spots (nose, solar plexus, groin) are worth 50, the head 40, the body 20 and anything else 10. The speed multiplier goes from 0.5x for a slow hit (1.5 m/s) to 2x for a fast one (5 m/s or more). If one punch touches two overlapping zones, only the best one scores.
+
+**Mixed reality.** The project uses the OpenXR Vendors plugin. Hand tracking and passthrough are enabled in the project settings and the Meta Quest export preset. At start-up `scripts/main.gd` turns on passthrough (transparent background, alpha blend), and hides the virtual floor so the real floor shows. `scripts/player_tracker.gd` recentres the player on the headset at start-up and whenever the headset recentres.
+
+**Menu.** `scripts/menu/home_menu.gd` builds the intro screen, the scenario panels and the instruction screens at runtime from a list of scenarios, so adding a scenario is one entry in that list plus a sequence in the scenario runner.
+
+# List of classes/assets in the project
+
+| Class/asset | Source |
+|-----------|-----------|
+| scripts/core/events.gd | Self written |
+| scripts/main.gd | Self written |
+| scripts/player_tracker.gd | Self written |
+| scripts/hand.gd | Self written |
+| scripts/scenarios/scenario_runner.gd | Self written |
+| scripts/menu/home_menu.gd | Self written |
+| scripts/ui/countdown_label.gd | Self written |
+| scripts/ui/feedback_label.gd | Self written |
+| scripts/interaction/gesture_detector.gd | Self written |
+| scripts/interaction/wrist_escape.gd | Self written |
+| scripts/interaction/stage3_controller.gd | Self written (early prototype, no longer used) |
+| scripts/strike_pad.gd | Self written (early prototype, replaced by hit_zone.gd) |
+| scenes/attacker/attacker.gd | Self written |
+| scenes/attacker/hit_zone.gd | Self written |
+| scenes/attacker/attacker_test.gd | Self written |
+| scenes/effects/impact_burst.gd | Self written |
+| assets/models/attacker/attacker_body.fbx | TODO: source of the model |
+| assets/animations/*.fbx | TODO: source of the motion capture / animations |
+| audio/music/menu_music.ogg | TODO: source |
+| audio/sound-effects/button-click.wav, classic_hurt.wav | TODO: source |
+| addons/godot-xr-tools | From [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools) |
+| addons/godotopenxrvendors | From [Godot OpenXR Vendors plugin](https://github.com/GodotVR/godot_openxr_vendors) |
+| addons/hand_pose_detector | From [Godot XR Tools hand pose detector](https://github.com/GodotVR/godot-xr-tools) |
+| addons/xr-simulator | TODO: source |
+
+# References
+
+* [Godot XR documentation](https://docs.godotengine.org/en/stable/tutorials/xr/index.html)
+* [Godot OpenXR Vendors plugin](https://github.com/GodotVR/godot_openxr_vendors)
+* [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools)
+* [Self-defence tips: focus on the eyes, nose, throat and groin - Healthline](https://www.healthline.com/health/womens-health/self-defense-tips-escape)
+* [Building an arsenal: target areas - YMAA](https://ftp.ymaa.com/articles/2023/03/building-arsenal-target-areas)
+* TODO: add the sources for the de-escalation and risk-assessment content and any other references
+
+# What I am most proud of in the assignment
+
+Anmool:
+
+Aron: I am proud of the Free Play mode since I was mainly in charge of implementing it. I think the final result is very entertaining
+while also being quite informational, and I would say it was my favourite part of the project, both to implement and to play. I am also proud of coming up with the five lessons/scenarios that should be in the game, because I think they represent some of the key scenarios that you would need to consider in an actual encounter with a bad boy. 
+
+Rachel:
+
+# What I learned
+
+Anmool:
+
+Aron: I learned a lot about Godot and GDScript throughout this project. I got first-hand experience working with mixed reality on the Quest, including hand tracking, passthrough, and recentering. I learned how to use signals to connect separate parts of a game without making them depend on each other, and how to use `await` to run a scenario one step at a time. I also learned how to make hit detection follow a character's animation. I learned that some problems only show up on the headset, so it's important to consistently check the real device throughout implementation. I also gained more experience working in a team using Git, including branches, pull requests and merge conflicts.
+
+Rachel:
+
+# Proposal submitted earlier can go here:
+
+## Bad Boy Simulator Proposal
 
 Idea: Bad Boy Simulator is a VR experience that will teach you tips on self defence and how to stay safe when confronted by dangerous individuals.
 

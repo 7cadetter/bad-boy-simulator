@@ -88,6 +88,7 @@ func _on_attacker_play(anim: StringName) -> void:
 
 func _on_attacker_hit(strength: float) -> void:
 	print("attacker hit " + str(strength))
+	$HurtSound.play()
 	if strength >= stagger_speed:
 		move_speed = 0.0
 		animation_player.play("stagger", 0.1)

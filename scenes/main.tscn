@@ -10,9 +10,11 @@
 [ext_resource type="Script" uid="uid://bu5o7k0n4ebmf" path="res://scripts/menu/home_menu.gd" id="8_menu"]
 [ext_resource type="Script" uid="uid://bl8gqsupun3cd" path="res://scripts/ui/feedback_label.gd" id="9_fb"]
 [ext_resource type="Script" uid="uid://smnrfxb0nx6w" path="res://scripts/ui/countdown_label.gd" id="10_cd"]
+[ext_resource type="AudioStream" uid="uid://0rjf77vch3sa" path="res://audio/sound-effects/classic_hurt.wav" id="11_a8y0u"]
 [ext_resource type="PackedScene" uid="uid://pl71p2861rp8" path="res://addons/hand_pose_detector/hands/LeftHandHumanoid.gltf" id="11_lh"]
 [ext_resource type="PackedScene" uid="uid://bnf6crykenhd2" path="res://addons/hand_pose_detector/hands/RightHandHumanoid.gltf" id="12_rh"]
-[ext_resource type="AudioStream" uid="uid://dg71qa2ygilqt" path="res://audio/menu_music.ogg" id="13_trceg"]
+[ext_resource type="AudioStream" uid="uid://dg71qa2ygilqt" path="res://audio/music/menu_music.ogg" id="13_trceg"]
+[ext_resource type="AudioStream" uid="uid://ck5xvv5pqx0du" path="res://audio/sound-effects/button-click.wav" id="14_jkv2x"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_akxyx"]
 radius = 0.08
@@ -163,11 +165,17 @@ shape = SubResource("WorldBoundaryShape3D_abq8m")
 [node name="Attacker" parent="." unique_id=265625279 instance=ExtResource("6_attk")]
 transform = Transform3D(1.18, 0, 0, 0, 1.18, 0, 0, 0, 1.18, 0, -0.2, -3)
 
+[node name="HurtSound" type="AudioStreamPlayer3D" parent="Attacker" unique_id=1539430687]
+stream = ExtResource("11_a8y0u")
+
 [node name="ScenarioRunner" type="Node" parent="." unique_id=985227643]
 script = ExtResource("7_stg3")
 
 [node name="HomeMenu" type="Node3D" parent="." unique_id=1121922753]
 script = ExtResource("8_menu")
+
+[node name="SelectSound" type="AudioStreamPlayer3D" parent="HomeMenu" unique_id=678605209]
+stream = ExtResource("14_jkv2x")
 
 [node name="Spire" type="MeshInstance3D" parent="." unique_id=438240904]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 45, -40)

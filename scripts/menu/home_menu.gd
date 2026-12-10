@@ -170,7 +170,7 @@ func _create_intro_menu_button() -> void:
 	add_child(area)
 	_intro_menu_area = area
 	_intro_nodes.append(area)
-	# Same hand interaction used by your scenario buttons
+	# Same hand interaction used by scenario buttons
 	area.area_entered.connect(_on_intro_menu_touched)
 
 func _color_for(s: Dictionary) -> Color:
@@ -217,6 +217,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _open_menu() -> void:
 	if not _intro_active:
 		return
+	$SelectSound.play()
 	_intro_active = false
 	# Remove intro elements
 	for node in _intro_nodes:
@@ -251,6 +252,7 @@ func _select(id: StringName) -> void:
 		print("MENU: ", id, " is not ready yet")
 		_flash(id)
 		return
+	$SelectSound.play()
 	print("MENU: instructions for ", id)
 	hide_menu()
 	_show_instructions(id)
@@ -313,6 +315,7 @@ func _on_start_touched(area: Area3D) -> void:
 func _start_from_instructions() -> void:
 	if _instr_id == &"":
 		return
+	$SelectSound.play()
 	var id := _instr_id
 	_close_instructions()
 	_begin(id)

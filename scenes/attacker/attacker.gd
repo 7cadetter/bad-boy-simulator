@@ -111,7 +111,7 @@ func _on_attacker_hit(strength: float) -> void:
 func _on_animation_player_animation_finished(anim_name: StringName) -> void:
 	$AnimationPlayer.speed_scale = 1.0
 	move_speed = 0.0
-	_set_look(false)
+	_set_look(look_clips.has(&"idle"))
 	animation_player.play("idle", 0.2)
 	Events.attacker_finished.emit(anim_name)
 
@@ -131,7 +131,7 @@ func reset() -> void:
 	move_speed = 0.0
 	t = 1.0
 	transform = _start_xform
-	_set_look(false)
+	_set_look(look_clips.has(&"idle"))
 	$AnimationPlayer.play("idle")
 
 # Put the attacker back in his starting orientation at a given z.
@@ -142,7 +142,7 @@ func snap_to(z: float) -> void:
 	t = 1.0
 	transform = _start_xform
 	position.z = z
-	_set_look(false)
+	_set_look(look_clips.has(&"idle"))
 	$AnimationPlayer.play("idle")
 
 func _delayed_grab_contact(tk: int) -> void:

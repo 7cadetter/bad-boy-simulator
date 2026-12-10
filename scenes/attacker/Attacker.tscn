@@ -121,6 +121,7 @@ impact_times = {
 &"punch_right": 0.45,
 &"shove": 1.0
 }
+look_clips = Array[StringName]([&"shout", &"idle", &"approach", &"grab_wrist", &"punch_left", &"punch_right", &"shove", &"step_back", &"back_off"])
 
 [node name="Body" type="MeshInstance3D" parent="." unique_id=1571166046]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

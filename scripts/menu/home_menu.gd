@@ -72,7 +72,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	_add_label("BAD BOY SIMULATOR", Vector3(0, menu_height + 0.45, -menu_distance), 0.004, Color.WHITE)
-	_add_label("Touch a scenario  (desktop: press 1-6, M = menu)", Vector3(0, menu_height + 0.32, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
+	_add_label("Touch a scenario", Vector3(0, menu_height + 0.32, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
 	var n := scenarios.size()
 	var n_top := 0
 	for o in scenarios:
@@ -165,14 +165,7 @@ func _show_intro() -> void:
 		Color.WHITE
 	)
 	# Desktop instruction
-	var instruction := _add_intro_label(
-		"Press M on desktop",
-		Vector3(0, 1.5, -1.1),
-		0.0018,
-		Color(0.8, 0.8, 0.8)
-	)
 	_intro_nodes.append(title)
-	_intro_nodes.append(instruction)
 	_create_intro_menu_button()
 
 
@@ -348,7 +341,7 @@ func _show_instructions(id: StringName) -> void:
 	btn.position = bpos
 	add_child(btn)
 	_instr_nodes.append(btn)
-	_instr_nodes.append(_add_intro_label("START  (Enter)", bpos + Vector3(0, 0, 0.03), 0.0018, Color.WHITE))
+	_instr_nodes.append(_add_intro_label("START", bpos + Vector3(0, 0, 0.03), 0.0018, Color.WHITE))
 
 	var area := Area3D.new()
 	var shape := CollisionShape3D.new()

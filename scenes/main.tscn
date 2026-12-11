@@ -172,6 +172,8 @@ stream = ExtResource("11_a8y0u")
 [node name="ScenarioRunner" type="Node" parent="." unique_id=985227643]
 script = ExtResource("7_stg3")
 
+[node name="VoicePlayer" type="AudioStreamPlayer" parent="ScenarioRunner" unique_id=1469137526]
+
 [node name="HomeMenu" type="Node3D" parent="." unique_id=1121922753]
 script = ExtResource("8_menu")
 menu_music = ExtResource("13_trceg")

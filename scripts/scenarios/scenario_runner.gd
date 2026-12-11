@@ -2,6 +2,8 @@ extends Node
 # Runs every menu scenario by chaining reusable steps.
 # Starts when the menu emits Events.lesson_started(id). Desktop test keys are listed below.
 
+@onready var voice_player: AudioStreamPlayer = $VoicePlayer
+
 @export var engage_z := -1.1             # where the attacker stands when attacking (m)
 @export var approach_time := 1.9         # seconds the attacker walks in
 @export var guard_timeout := 8.0
@@ -22,11 +24,64 @@ const SEQUENCES := {
 	&"weak_points": [&"approach", &"target", &"target", &"target"],
 	&"final_scenario": [&"approach", &"guard", &"punch_left", &"wrist", &"strike", &"retreat"],
 }
+
+const VOICES := {
+	&"punch_left": preload("res://audio/voice/punch_left.wav"),
+	&"punch_right": preload("res://audio/voice/punch_right.wav"),
+	&"punch_body": preload("res://audio/voice/punch_body.wav"),
+	
+	&"target_nose": preload("res://audio/voice/target_nose.wav"),
+	&"target_solar": preload("res://audio/voice/target_solar.wav"),
+	&"target_groin": preload("res://audio/voice/target_groin.wav"),
+	
+	&"freeplay_offensive": preload("res://audio/voice/freeplay_offensive.wav"),
+	&"freeplay_defensive": preload("res://audio/voice/freeplay_defensive.wav"),
+	
+	&"hands": preload("res://audio/voice/hands.wav"),
+	&"missed_hands": preload("res://audio/voice/missed_hands.wav"),
+	&"success_hands": preload("res://audio/voice/success_hands.wav"),
+	
+	&"punch2_left": preload("res://audio/voice/punch2_left.wav"),
+	&"punch2_right": preload("res://audio/voice/punch2_right.wav"),
+	&"punch2_body": preload("res://audio/voice/punch2_body.wav"),
+	
+	&"success_blocked": preload("res://audio/voice/success_blocked.wav"),
+	&"missed_blocked": preload("res://audio/voice/missed_blocked.wav"),
+	
+	&"wrist": preload("res://audio/voice/wrist.wav"),
+	&"missed_wrist": preload("res://audio/voice/missed_wrist.wav"),
+	&"success_wrist": preload("res://audio/voice/success_wrist.wav"),
+	
+	&"walking_toward": preload("res://audio/voice/walking_toward.wav"),
+	
+	&"handsup": preload("res://audio/voice/handsup.wav"),
+	&"missed_handsup": preload("res://audio/voice/missed_handsup.wav"),
+	&"success_handsup": preload("res://audio/voice/success_handsup.wav"),
+	
+	&"backaway": preload("res://audio/voice/backaway.wav"),
+	&"success_backaway": preload("res://audio/voice/success_backaway.wav"),
+	&"missed_backaway": preload("res://audio/voice/missed_backaway.wav"),
+	
+	&"wrist_again": preload("res://audio/voice/wrist_again.wav"),
+	
+	&"strike": preload("res://audio/voice/strike.wav"),
+	&"missed_strike": preload("res://audio/voice/missed_strike.wav"),
+	&"success_strike": preload("res://audio/voice/success_strike.wav"),
+	
+	&"wrong_target": preload("res://audio/voice/wrong_target.wav"),
+	&"hit": preload("res://audio/voice/hit.wav"),
+}
+
 const PUNCH_CLIPS := {&"left": &"punch_left", &"right": &"punch_right", &"body": &"body_shot"}
 const PUNCH_TEXT := {
 	&"left": "The bad boy is throwing a punch! Block it with your LEFT hand!",
 	&"right": "Another one, block it with your RIGHT hand!",
 	&"body": "Now a body shot, drop a hand down to cover your stomach!",
+}
+const PUNCH_VOICE := {
+	&"left": &"punch_left",
+	&"right": &"punch_right",
+	&"body": &"punch_body",
 }
 # Free play: points per hit = base for the zone x speed multiplier (0.5x slow ... 2x fast).
 const FREE_PLAY_TIME := 60.0
@@ -80,9 +135,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func _alive(run: int) -> bool:
 	return _active and run == _run
 
-func _say(text: String, good := true) -> void:
+func _say(text: String, good := true, voice_id: StringName = &"") -> void:
 	print("SCENARIO: ", text)
 	Events.feedback.emit(text, good)
+	if voice_id != &"":
+		_voice(voice_id)
+
+func _voice(id: StringName) -> void:
+	if not VOICES.has(id):
+		return
+	voice_player.stream = VOICES[id]
+	voice_player.play()
 
 func start(id: StringName) -> void:
 	if Events.attacker_zone_hit.is_connected(_on_free_hit):
@@ -135,7 +198,9 @@ func _start_free_play() -> void:
 	Events.attacker_reset.emit()
 	await get_tree().process_frame
 	_engage()
-	_say("Free play! Hit him - weak spots and fast punches score more.")
+	_say("Free play! Hit him - weak spots and fast punches score more.",
+	true,
+	&"freeplay_offensive")
 	Events.attacker_zone_hit.connect(_on_free_hit)
 	Events.countdown.emit(FREE_PLAY_TIME)
 	if not await _wait(FREE_PLAY_TIME, run):
@@ -159,7 +224,9 @@ func _start_defensive_free_play() -> void:
 	_defensive_elapsed = 0.0
 	Events.countdown.emit(0.0)
 	Events.defensive_timer.emit(0.0)
-	_say("Defensive free play! Stay calm and defend yourself.")
+	_say("Free play! Stay calm and defend yourself.",
+	true,
+	&"freeplay_defensive")
 	Events.attacker_reset.emit()
 	await get_tree().process_frame
 	if not _alive(run):
@@ -218,7 +285,9 @@ func _do_defensive_step(step: StringName, run: int) -> bool:
 func _defense_deescalate(run: int) -> bool:
 	_engage()
 	Events.attacker_play.emit(&"shout")
-	_say("Stay calm. Put BOTH hands up to de-escalate.")
+	_say("Stay calm. Put BOTH hands up to de-escalate.",
+	true,
+	&"hands")
 	var q := await _wait_gesture(
 		[&"guard_up"],
 		guard_timeout,
@@ -228,9 +297,9 @@ func _defense_deescalate(run: int) -> bool:
 	if not _alive(run):
 		return false
 	if q < 0.0:
-		_say("You didn't put your hands up in time.", false)
+		_say("You didn't put your hands up in time.", false, &"missed_hands")
 		return false
-	_say("Good. Stay calm and keep your hands up.")
+	_say("Good. Stay calm and keep your hands up.", true, &"success_hands")
 	# Let the attacker settle before the next threat.
 	if not await _wait(0.7, run):
 		return false
@@ -242,13 +311,13 @@ func _defense_block(run: int, mode: StringName) -> bool:
 	match mode:
 		&"left":
 			clip = &"punch_left"
-			_say("LEFT punch! Block with your LEFT hand!")
+			_say("LEFT punch! Block with your LEFT hand!", true, &"punch2_left")
 		&"right":
 			clip = &"punch_right"
-			_say("RIGHT punch! Block with your RIGHT hand!")
+			_say("RIGHT punch! Block with your RIGHT hand!", true, &"punch2_right")
 		&"body":
 			clip = &"body_shot"
-			_say("BODY SHOT! Cover your stomach!")
+			_say("BODY SHOT! Cover your stomach!", true, &"punch2_body")
 		_:
 			return false
 	var state := {"impact": false}
@@ -269,18 +338,18 @@ func _defense_block(run: int, mode: StringName) -> bool:
 		return false
 	var blocked := (t - last_block) <= 0.5
 	if blocked:
-		_say("Blocked!")
+		_say("Blocked!", true, &"success_blocked")
 		var where := _cam().global_position - _cam().global_basis.z * 0.4
 		if _block_hand:
 			where = _block_hand.global_position
 		Events.attack_blocked.emit(where)
 		return true
-	_say("You got hit! Defense failed.", false)
+	_say("You got hit! Defense failed.", false, &"missed_blocked")
 	return false
 
 func _defense_wrist(run: int) -> bool:
 	_engage()
-	_say("He's grabbing your wrist! Pull it free!")
+	_say("He's grabbing your wrist! Pull it free!", true, &"wrist")
 	Events.attacker_play.emit(&"grab_wrist")
 	var q := await _wait_gesture(
 		[&"wrist_escape"],
@@ -291,10 +360,10 @@ func _defense_wrist(run: int) -> bool:
 	if not _alive(run):
 		return false
 	if q < 0.0:
-		_say("You didn't escape the wrist grab.", false)
+		_say("You didn't escape the wrist grab.", false, &"missed_wrist")
 		return false
 	Events.attacker_play.emit(&"step_back")
-	_say("Free! Good escape.")
+	_say("Free! Good escape.", true, &"success_wrist")
 	return true
 
 func _free_points(zone: StringName, speed: float) -> int:
@@ -417,7 +486,7 @@ func _wait_gesture(names: Array, timeout: float, run: int, show_countdown := tru
 func _step_approach(run: int) -> float:
 	Events.attacker_reset.emit()
 	await get_tree().process_frame
-	_say("The bad boy is walking toward you...")
+	_say("The bad boy is walking toward you...", true, &"walking_toward")
 	Events.attacker_play.emit(&"approach")
 	if await _wait(approach_time, run):
 		Events.attacker_play.emit(&"idle")
@@ -426,20 +495,22 @@ func _step_approach(run: int) -> float:
 func _step_guard(run: int) -> float:
 	_engage()
 	Events.attacker_play.emit(&"shout")
-	_say("He's getting aggressive! Keep your hands up and stay calm.")
+	_say("He's getting aggressive! Keep your hands up and stay calm.", 
+	true,
+	&"handsup")
 	var q := await _wait_gesture([&"guard_up", &"stay_back"], guard_timeout, run)
 	if not _alive(run):
 		return 0.0
 	if q < 0.0:
-		_say("Too slow - raise both hands in front of you", false)
+		_say("Too slow - raise both hands in front of you", false, &"missed_handsup")
 		return 0.0
-	_say("He's hesitating")
+	_say("He's hesitating", true, &"success_handsup")
 	return 1.0
 
 func _step_retreat(run: int) -> float:
 	var cam := _cam()
 	var start := _flat(cam)
-	_say("Now back away to safety and keep your hands up!")
+	_say("Now back away to safety and keep your hands up!", true, &"backaway")
 	Events.countdown.emit(retreat_timeout)
 	var t := 0.0
 	var done := false
@@ -452,14 +523,14 @@ func _step_retreat(run: int) -> float:
 		return 0.0
 	if done:
 		Events.attacker_play.emit(&"walk_away")
-		_say("Safe distance - the bad boy backs off")
+		_say("Safe distance - the bad boy backs off", true, &"success_backaway")
 		return 1.0
-	_say("You didn't create distance - move away", false)
+	_say("You didn't create distance - move away", false, &"missed_backaway")
 	return 0.0
 
 func _step_punch(run: int, mode: StringName) -> float:
 	_engage()
-	_say(PUNCH_TEXT[mode])
+	_say(PUNCH_TEXT[mode], true, PUNCH_VOICE[mode])
 	var state := {"impact": false}
 	var cb := func(_kind: StringName) -> void:
 		state["impact"] = true
@@ -479,42 +550,43 @@ func _step_punch(run: int, mode: StringName) -> float:
 		return 0.0
 	var blocked := (t - last_block) <= 0.5
 	if blocked:
-		_say("Blocked!")
+		_say("Blocked!", true, &"success_blocked")
 		var cam := _cam()
 		var where := cam.global_position - cam.global_basis.z * 0.4
 		if _block_hand:
 			where = _block_hand.global_position
 		Events.attack_blocked.emit(where)
 	else:
-		var hint := {&"left": "Block with your LEFT hand", &"right": "Block with your RIGHT hand", &"body": "Drop a hand to cover your body"}
-		_say("You got hit - " + hint[mode], false)
+		var hint := {&"left": "LEFT punch! Block with your LEFT hand!", &"right": "RIGHT punch! Block with your RIGHT hand!", &"body": "BODY SHOT! Cover your stomach!"}
+		var hint_voice := {&"left": &"punch2_left",&"right": &"punch2_right",&"body": &"punch2_body"}
+		_say(hint[mode], false, hint_voice[mode])
 	if not await _wait(1.0, run):
 		return 0.0
 	return 1.0 if blocked else 0.0
 
 func _step_wrist(run: int) -> float:
 	_engage()
-	_say("He grabbed your left wrist, pull it free!")
+	_say("He's grabbing your wrist! Pull it free!", true, &"wrist")
 	Events.attacker_play.emit(&"grab_wrist")
 	var q := await _wait_gesture([&"wrist_escape"], escape_timeout, run)
 	if not _alive(run):
 		return 0.0
 	if q < 0.0:
-		_say("Still caught, pull harder", false)
+		_say("Still caught, pull harder", false, &"missed_wrist")
 		return 0.0
 	Events.attacker_play.emit(&"step_back")
-	_say("Free!")
+	_say("Free! Good escape.", true, &"success_wrist")
 	return clampf(q, 0.0, 1.0)
 
 func _step_strike(run: int) -> float:
-	_say("Now strike back!")
+	_say("Now strike back!", true, &"strike")
 	var q := await _wait_gesture([&"palm_strike"], strike_timeout, run)
 	if not _alive(run):
 		return 0.0
 	if q < 0.0:
-		_say("No strike landed", false)
+		_say("No strike landed", false, &"missed_strike")
 		return 0.0
-	_say("Strike landed")
+	_say("Strike landed", true, &"success_strike")
 	return 0.5 + 0.5 * clampf(inverse_lerp(1.5, 4.0, q), 0.0, 1.0)
 
 func _step_target(run: int) -> float:
@@ -522,7 +594,12 @@ func _step_target(run: int) -> float:
 	var zone: StringName = TARGETS[_target_i % TARGETS.size()]
 	_target_i += 1
 	var marker := _add_marker(zone)
-	_say(TARGET_TEXT[zone])
+	var target_voice := {
+		&"nose": &"target_nose",
+		&"solar": &"target_solar",
+		&"groin": &"target_groin",
+	}
+	_say(TARGET_TEXT[zone], true, target_voice[zone])
 	var state := {"hit": false, "strength": 0.0}
 	var cb := func(z: StringName, strength: float) -> void:
 		if state["hit"]:
@@ -531,7 +608,7 @@ func _step_target(run: int) -> float:
 			state["hit"] = true
 			state["strength"] = strength
 		elif z in TARGETS:
-			_say("Wrong target - hit the orange marker", false)
+			_say("Missed the target - hit the orange marker", false, &"wrong_target")
 	Events.attacker_zone_hit.connect(cb)
 	Events.countdown.emit(target_timeout)
 	var t := 0.0
@@ -545,9 +622,9 @@ func _step_target(run: int) -> float:
 	if not _alive(run):
 		return 0.0
 	if not state["hit"]:
-		_say("Missed the target", false)
+		_say("Missed the target", false, &"wrong_target")
 		return 0.0
-	_say("Hit!")
+	_say("Hit!", true, &"hit")
 	return 0.5 + 0.5 * clampf(inverse_lerp(1.5, 4.0, state["strength"]), 0.0, 1.0)
 
 func _add_marker(zone: StringName) -> Node3D:

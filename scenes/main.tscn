@@ -133,10 +133,10 @@ show_when_tracked = true
 
 [node name="LeftHandHumanoid2" parent="XROrigin3D/LeftTracked" unique_id=130265726 instance=ExtResource("11_lh")]
 
-[node name="LeftHandHumanoidMesh" parent="XROrigin3D/LeftTracked/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(130265726, 638028936) index="0" unique_id=2020493929]
+[node name="LeftHandHumanoidMesh" parent="XROrigin3D/LeftTracked/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(130265726, 1293205325) index="0" unique_id=624525850]
 surface_material_override/0 = SubResource("StandardMaterial3D_handmat")
 
-[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftTracked/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(130265726, 638028936) index="1" unique_id=1813897642]
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/LeftTracked/LeftHandHumanoid2/LeftHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(130265726, 1293205325) index="1" unique_id=1813897642]
 
 [node name="RightController" type="XRController3D" parent="XROrigin3D" unique_id=1211347794]
 tracker = &"right_hand"
@@ -147,10 +147,10 @@ show_when_tracked = true
 
 [node name="RightHandHumanoid2" parent="XROrigin3D/RightTracked" unique_id=1068141132 instance=ExtResource("12_rh")]
 
-[node name="RightHandHumanoidMesh" parent="XROrigin3D/RightTracked/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1068141132, 691601767) index="0" unique_id=2129780062]
+[node name="RightHandHumanoidMesh" parent="XROrigin3D/RightTracked/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1068141132, 836451861) index="0" unique_id=1590867679]
 surface_material_override/0 = SubResource("StandardMaterial3D_handmat")
 
-[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightTracked/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1068141132, 691601767) index="1" unique_id=848798595]
+[node name="XRHandModifier3D" type="XRHandModifier3D" parent="XROrigin3D/RightTracked/RightHandHumanoid2/RightHandHumanoid/Skeleton3D" parent_id_path=PackedInt32Array(1068141132, 836451861) index="1" unique_id=848798595]
 hand_tracker = &"/user/hand_tracker/right"
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=688329411]

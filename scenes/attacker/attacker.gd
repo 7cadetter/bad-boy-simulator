@@ -20,10 +20,8 @@ extends Node3D
 
 
 const FALLBACKS := {&"punch_left": &"punch", &"punch_right": &"punch", &"body_shot": &"punch", &"punch": &"shout", &"shove": &"shout", &"kick": &"shout"}
-const BURST = preload("res://scenes/effects/impact_burst.tscn")
-
+const BURST = preload("res://scenes/effects/explosion.tscn")
 const HIT_ZONE_SCRIPT := preload("res://scenes/attacker/hit_zone.gd")
-
 # Small weak-point zones, attached to bones so they follow the animation.
 # pos is in the bone's local space (x = his left, y = up, z = forward). Tune in the Inspector.
 @export var weak_zones := {
@@ -132,6 +130,8 @@ func _on_attack_blocked(where: Vector3) -> void:
 	var burst = BURST.instantiate()
 	get_tree().current_scene.add_child(burst)
 	burst.global_position = where
+	burst.emitting = true
+	burst.finished.connect(burst.queue_free)
 
 func reset() -> void:
 	_token += 1

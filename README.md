@@ -117,7 +117,8 @@ The six menu options are:
 * [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools)
 * [Self-defence tips: focus on the eyes, nose, throat and groin - Healthline](https://www.healthline.com/health/womens-health/self-defense-tips-escape)
 * [Building an arsenal: target areas - YMAA](https://ftp.ymaa.com/articles/2023/03/building-arsenal-target-areas)
-* TODO: add the sources for the de-escalation and risk-assessment content and any other references
+* [Godot Tutorials](https://www.youtube.com/@Brackeys)
+* [Self Defence Techniques for Beginners](https://www.fusionkungfu.co.uk/self-defence-techniques-for-beginners/)
 
 # What I am most proud of in the assignment
 

@@ -109,6 +109,8 @@ func _ready() -> void:
 	_show_intro()
 	Events.lesson_completed.connect(_on_lesson_completed)
 	Events.lesson_started.connect(_on_any_lesson_started)
+	Events.lesson_cancelled.connect(_close_exit_button)
+	Events.lesson_completed.connect(func(_id, _score): _close_exit_button())
 	Events.free_play_score.connect(_on_free_play_score)
 	Events.defensive_finished.connect(_on_defensive_finished)
 	Events.expert_free_play_score.connect(
@@ -952,12 +954,80 @@ func _on_lesson_completed(
 	show_menu()
 
 func _on_any_lesson_started(id: StringName) -> void:
+	_close_exit_button()
 	if id == &"final_scenario" or id == &"expert_free_play":
 		play_epic_music()
 	else:
 		play_gameplay_music()
 	if _active:
 		hide_menu()
+	if id == &"defensive_free_play" or id == &"expert_free_play":
+		_show_exit_button()
+
+# ---------- exit button (defensive + expert free play never end on their own) ----------
+
+const EXIT_HOLD_TIME := 0.8   # seconds a hand must stay on the button
+
+var _exit_nodes: Array[Node] = []
+var _exit_area: Area3D = null
+var _exit_label: Label3D = null
+var _exit_hold := 0.0
+
+func _show_exit_button() -> void:
+	var pos := Vector3(0.6, 0.95, -0.7)
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.24, 0.12, 0.03)
+	mesh.mesh = box
+	mesh.material_override = _mat(Color(0.85, 0.15, 0.15))
+	mesh.position = pos
+	add_child(mesh)
+	_exit_nodes.append(mesh)
+	_exit_label = _add_intro_label("EXIT", pos + Vector3(0, 0, 0.025), 0.0018, Color.WHITE)
+	_exit_nodes.append(_exit_label)
+	var area := Area3D.new()
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.24, 0.12, 0.1)
+	shape.shape = bs
+	area.add_child(shape)
+	area.position = pos
+	add_child(area)
+	_exit_nodes.append(area)
+	_exit_area = area
+	_exit_hold = 0.0
+
+func _close_exit_button() -> void:
+	for n in _exit_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_exit_nodes.clear()
+	_exit_area = null
+	_exit_label = null
+	_exit_hold = 0.0
+
+func _process(delta: float) -> void:
+	if _exit_area == null:
+		return
+	var touching := false
+	for a in _exit_area.get_overlapping_areas():
+		var hand := a.get_parent()
+		if hand != null and "velocity" in hand:
+			touching = true
+			break
+	if touching:
+		_exit_hold += delta
+		_exit_label.text = "EXIT %d%%" % roundi(minf(_exit_hold / EXIT_HOLD_TIME, 1.0) * 100.0)
+		if _exit_hold >= EXIT_HOLD_TIME:
+			_exit_to_menu()
+	else:
+		_exit_hold = 0.0
+		_exit_label.text = "EXIT"
+
+func _exit_to_menu() -> void:
+	Events.lesson_cancelled.emit()
+	play_menu_music()
+	show_menu()
 
 func _on_free_play_score(score: int) -> void:
 	if score > _offensive_high_score:

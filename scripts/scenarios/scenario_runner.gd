@@ -120,6 +120,9 @@ var _fp_best_zone: StringName = &""
 var _defensive_elapsed := 0.0
 var _defensive_run := 0
 
+var _expert_run := 0
+var _expert_score := 0
+
 func _ready() -> void:
 	Events.lesson_started.connect(start)
 
@@ -156,6 +159,9 @@ func start(id: StringName) -> void:
 	if id == DEFENSIVE_FREE_PLAY:
 		_start_defensive_free_play()
 		return
+	if id == &"expert_free_play":
+		_start_expert_free_play()
+		return
 	if not SEQUENCES.has(id):
 		return
 	_run += 1
@@ -178,7 +184,10 @@ func start(id: StringName) -> void:
 		total += s
 	var score := total / maxf(scores.size(), 1)
 	Events.countdown.emit(0.0)
-	_say("Scenario complete: %d%%" % roundi(score * 100.0), score >= 0.5)
+	_say(
+		"Scenario complete: %d%%" % roundi(score * 100.0),
+		score >= 0.5
+	)
 	print("SCENARIO SCORE ", id, " ", score)
 	_active = false
 	Events.lesson_completed.emit(id, score)
@@ -631,6 +640,162 @@ func _step_target(run: int) -> float:
 		return 0.0
 	_say("Hit!", true, &"hit")
 	return 0.5 + 0.5 * clampf(inverse_lerp(1.5, 4.0, state["strength"]), 0.0, 1.0)
+
+func _start_expert_free_play() -> void:
+	_run += 1
+	var run := _run
+	_active = true
+	_expert_run = run
+	_expert_score = 0
+	Events.countdown.emit(0.0)
+	Events.defensive_timer.emit(-1.0)
+	Events.attacker_reset.emit()
+	await get_tree().process_frame
+	if not _alive(run):
+		return
+	_engage()
+	_say(
+		"Expert mode! Attack and defend. Keep going until you fail a defense.",
+		true,
+		&"freeplay_defensive"
+	)
+	var last_was_defense := false
+	while _alive(run):
+		var do_defense := false
+		# Never give two defensive challenges in a row.
+		if last_was_defense:
+			do_defense = false
+		else:
+			# Roughly 45% defensive / 55% offensive.
+			do_defense = randf() < 0.45
+		if do_defense:
+			last_was_defense = true
+			var defense := _random_defense(&"")
+			var success := await _do_defensive_step(
+				defense,
+				run
+			)
+			if not _alive(run):
+				return
+			if not success:
+				await _expert_finish(run)
+				return
+		else:
+			last_was_defense = false
+			var zone: StringName = TARGETS[
+				randi() % TARGETS.size()
+			]
+			var success := await _expert_offensive_target(
+				zone,
+				run
+			)
+			if not _alive(run):
+				return
+			# Missing an offensive target does NOT end Expert mode.
+			if not success:
+				await _wait(0.5, run)
+				continue
+		if not await _wait(0.5, run):
+			return
+
+func _expert_offensive_target(
+	zone: StringName,
+	run: int
+) -> bool:
+	_engage()
+	var marker := _add_marker(zone)
+	var target_voice := {
+		&"nose": &"target_nose",
+		&"solar": &"target_solar",
+		&"groin": &"target_groin",
+	}
+	_say(
+		TARGET_TEXT[zone],
+		true,
+		target_voice[zone]
+	)
+	var state := {
+		"hit": false,
+		"strength": 0.0
+	}
+	var cb := func(
+		z: StringName,
+		strength: float
+	) -> void:
+		if state["hit"]:
+			return
+		if z == zone:
+			state["hit"] = true
+			state["strength"] = strength
+		elif z in TARGETS:
+			_say(
+				"Missed the target - hit the orange marker",
+				false,
+				&"wrong_target"
+			)
+	Events.attacker_zone_hit.connect(cb)
+	var t := 0.0
+	while (
+		not state["hit"]
+		and t < target_timeout
+		and _alive(run)
+	):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	Events.attacker_zone_hit.disconnect(cb)
+	if is_instance_valid(marker):
+		marker.queue_free()
+	if not _alive(run):
+		return false
+	if not state["hit"]:
+		_say(
+			"Missed!",
+			false,
+			&"wrong_target"
+		)
+		return false
+	var pts := _free_points(
+		zone,
+		state["strength"]
+	)
+	_expert_score += pts
+	_say(
+		"%s +%d    Score: %d"
+		% [
+			ZONE_LABEL.get(zone, String(zone)),
+			pts,
+			_expert_score
+		],
+		true,
+		&"hit"
+	)
+	return true
+
+func _expert_finish(run: int) -> void:
+	if run != _run:
+		return
+	Events.countdown.emit(0.0)
+	Events.defensive_timer.emit(-1.0)
+	_say(
+		"Defense failed! Expert score: %d"
+		% _expert_score,
+		false
+	)
+	print(
+		"EXPERT FREE PLAY SCORE: ",
+		_expert_score
+	)
+	Events.expert_free_play_score.emit(
+		_expert_score
+	)
+	_active = false
+	Events.lesson_completed.emit(
+		&"expert_free_play",
+		float(_expert_score)
+	)
+	await get_tree().create_timer(2.0).timeout
+	if run == _run:
+		Events.attacker_reset.emit()
 
 func _add_marker(zone: StringName) -> Node3D:
 	var a := _attacker()

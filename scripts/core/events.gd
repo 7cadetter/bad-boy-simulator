@@ -17,3 +17,4 @@ signal defensive_timer(seconds: float)   # 0 hides the defensive timer
 signal attack_blocked(where: Vector3)
 signal free_play_score(score: int)
 signal defensive_finished(seconds: float)
+signal expert_free_play_score(score: int)

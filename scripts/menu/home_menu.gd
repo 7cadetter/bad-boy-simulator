@@ -11,6 +11,7 @@ extends Node3D
 	{"id": &"final_scenario", "title": "Final\nScenario", "ready": true},
 	{"id": &"free_play", "title": "OFFENSIVE", "ready": true, "row": 1, "color": Color(0.75, 0.2, 0.15)},
 	{"id": &"defensive_free_play", "title": "DEFENSIVE", "ready": true, "row": 1, "color": Color(0.75, 0.2, 0.15)},
+	{"id": &"expert_free_play", "title": "EXPERT", "ready": true, "row": 1, "color": Color(0.75, 0.2, 0.15)},
 ]
 
 # Shown on an instruction screen before each scenario starts. Edit the text here.
@@ -65,6 +66,7 @@ const PROGRESS_FILE := "user://progress.cfg"
 var _scenario_best: Dictionary = {}
 var _offensive_high_score := 0
 var _defensive_best_time := 0.0
+var _expert_high_score := 0
 
 @export var panel_size := Vector3(0.36, 0.22, 0.04)
 @export var spacing := 0.38
@@ -108,45 +110,111 @@ func _ready() -> void:
 	Events.lesson_started.connect(_on_any_lesson_started)
 	Events.free_play_score.connect(_on_free_play_score)
 	Events.defensive_finished.connect(_on_defensive_finished)
+	Events.expert_free_play_score.connect(
+		_on_expert_free_play_score
+	)
 
 func _build() -> void:
-	_add_label("BAD BOY SIMULATOR", Vector3(0, menu_height + 0.45, -menu_distance), 0.004, Color.WHITE)
-	_add_label("Touch a Scenario", Vector3(0, menu_height + 0.25, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
-	_add_label("Free Play Mode", Vector3(0, menu_height - 0.25, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
-	var n := scenarios.size()
+	_add_label(
+		"BAD BOY SIMULATOR",
+		Vector3(0, menu_height + 0.45, -menu_distance),
+		0.004,
+		Color.WHITE
+	)
+	_add_label(
+		"Touch a Scenario",
+		Vector3(0, menu_height + 0.25, -menu_distance),
+		0.0016,
+		Color(0.8, 0.8, 0.8)
+	)
+	_add_label(
+		"Free Play Mode",
+		Vector3(0, menu_height - 0.25, -menu_distance),
+		0.0016,
+		Color(0.8, 0.8, 0.8)
+	)
+	# Count how many buttons are on each row.
 	var n_top := 0
-	for o in scenarios:
-		if o.get("row", 0) == 0:
+	var n_bottom := 0
+	for s in scenarios:
+		if s.get("row", 0) == 0:
 			n_top += 1
-	for i in n:
-		var s: Dictionary = scenarios[i]
+		else:
+			n_bottom += 1
+	var top_i := 0
+	var bottom_i := 0
+	for s in scenarios:
 		var row: int = s.get("row", 0)
-		var x := (i - (n_top - 1) / 2.0) * spacing if row == 0 else (i - n_top - 0.5) * spacing
-		var y := menu_height if row == 0 else menu_height - 0.45
-		var pos := Vector3(x, y, -menu_distance)
-
+		var x: float
+		var y: float
+		if row == 0:
+			x = (
+				top_i
+				- (n_top - 1) / 2.0
+			) * spacing
+			y = menu_height
+			top_i += 1
+		else:
+			x = (
+				bottom_i
+				- (n_bottom - 1) / 2.0
+			) * spacing
+			y = menu_height - 0.45
+			bottom_i += 1
+		var pos := Vector3(
+			x,
+			y,
+			-menu_distance
+		)
+		# Button mesh.
 		var mesh := MeshInstance3D.new()
+		mesh.name = "ScenarioButton_%s" % String(s["id"])
 		var box := BoxMesh.new()
 		box.size = panel_size
 		mesh.mesh = box
-		mesh.material_override = _mat(_color_for(s))
+		mesh.material_override = _mat(
+			_color_for(s)
+		)
 		mesh.position = pos
 		add_child(mesh)
 		_panels[s["id"]] = mesh
-
-		_add_label(s["title"], pos + Vector3(0, 0.02, panel_size.z / 2 + 0.005), 0.0013, Color.WHITE)
+		# Button label.
+		_add_label(
+			s["title"],
+			pos + Vector3(
+				0,
+				0.02,
+				panel_size.z / 2 + 0.005
+			),
+			0.0013,
+			Color.WHITE
+		)
+		# Coming-soon text.
 		if not s["ready"]:
-			_add_label("coming soon", pos + Vector3(0, -0.07, panel_size.z / 2 + 0.005), 0.0009, Color(1, 1, 1, 0.7))
-
+			_add_label(
+				"coming soon",
+				pos + Vector3(
+					0,
+					-0.07,
+					panel_size.z / 2 + 0.005
+				),
+				0.0009,
+				Color(1, 1, 1, 0.7)
+			)
+		# XR touch area.
 		var area := Area3D.new()
+		area.name = "ScenarioArea_%s" % String(s["id"])
 		var shape := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
 		bs.size = panel_size
 		shape.shape = bs
 		area.add_child(shape)
 		area.position = pos
-		area.area_entered.connect(_on_touched.bind(s["id"]))
+		area.area_entered.connect(
+			_on_touched.bind(s["id"])
+		)
 		add_child(area)
+	# Create the progress button separately.
 	_create_progress_button()
 
 func play_menu_music() -> void:
@@ -297,6 +365,13 @@ func _load_progress() -> void:
 	_defensive_best_time = float(
 		config.get_value("free_play", "defensive_best_time", 0.0)
 	)
+	_expert_high_score = int(
+		config.get_value(
+			"free_play",
+			"expert_high_score",
+			0
+		)
+	)
 
 func _save_progress() -> void:
 	var config := ConfigFile.new()
@@ -315,6 +390,11 @@ func _save_progress() -> void:
 		"free_play",
 		"defensive_best_time",
 		_defensive_best_time
+	)
+	config.set_value(
+		"free_play",
+		"expert_high_score",
+		_expert_high_score
 	)
 	var err := config.save(PROGRESS_FILE)
 	if err != OK:
@@ -424,7 +504,7 @@ func _select(id: StringName) -> void:
 	_show_brief(id)
 
 func _create_progress_button() -> void:
-	var pos := Vector3(spacing * 1.8, menu_height - 0.45, -menu_distance)
+	var pos := Vector3(spacing * 2.1, menu_height - 0.45, -menu_distance)
 	var mesh := MeshInstance3D.new()
 	mesh.name = "ProgressButtonMesh"
 	var box := BoxMesh.new()
@@ -763,6 +843,7 @@ func _show_progress() -> void:
 	text += "\nFREE PLAY\n\n"
 	text += "Offensive High Score: %d\n" % _offensive_high_score
 	text += "Defensive Best: %.1f sec\n" % _defensive_best_time
+	text += "EXPERT HIGH SCORE: %d" % _expert_high_score
 	var stats := _add_intro_label(
 		text,
 		c + Vector3(-0.5, 0.35, 0.03),
@@ -823,28 +904,43 @@ func _set_scenario_completed(id: StringName) -> void:
 	var panel: MeshInstance3D = _panels[id]
 	panel.material_override = _mat(Color(0.1, 0.75, 0.25))
 
-func _on_lesson_completed(id: StringName, score: float) -> void:
-	# Offensive free play doesn't use the normal scenario percentage.
+func _on_lesson_completed(
+	id: StringName,
+	score: float
+) -> void:
 	if id == &"free_play":
-		await get_tree().create_timer(reopen_delay).timeout
+		await get_tree().create_timer(
+			reopen_delay
+		).timeout
 		play_menu_music()
 		show_menu()
 		return
-	# Defensive free play stores its time separately.
 	if id == &"defensive_free_play":
-		await get_tree().create_timer(reopen_delay).timeout
+		await get_tree().create_timer(
+			reopen_delay
+		).timeout
 		play_menu_music()
 		show_menu()
 		return
-	# Normal scenario: keep the highest percentage ever achieved.
-	var old_best: float = float(_scenario_best.get(id, 0.0))
+	if id == &"expert_free_play":
+		await get_tree().create_timer(
+			reopen_delay
+		).timeout
+		play_menu_music()
+		show_menu()
+		return
+	var old_best: float = float(
+		_scenario_best.get(id, 0.0)
+	)
 	if score > old_best:
 		_scenario_best[id] = score
 		_save_progress()
 	if score >= 1.0:
 		_completed_scenarios[id] = true
 		_set_scenario_completed(id)
-	await get_tree().create_timer(reopen_delay).timeout
+	await get_tree().create_timer(
+		reopen_delay
+	).timeout
 	play_menu_music()
 	show_menu()
 
@@ -861,4 +957,9 @@ func _on_free_play_score(score: int) -> void:
 func _on_defensive_finished(seconds: float) -> void:
 	if seconds > _defensive_best_time:
 		_defensive_best_time = seconds
+		_save_progress()
+
+func _on_expert_free_play_score(score: int) -> void:
+	if score > _expert_high_score:
+		_expert_high_score = score
 		_save_progress()

@@ -5,9 +5,9 @@ Name: Anmool Shah, Aron Mooney, Rachel Barry
 Student Number: 
 - Anmool Shah C23304331
 - Aron Mooney C23378476
-- Rachel Barry C23502299a
+- Rachel Barry C23502299
 
-Video: (youtube link)
+Video: [https://youtu.be/uFIDBtc_Ad0](https://youtu.be/uFIDBtc_Ad0)
 
 # Description of the project
 
@@ -26,7 +26,9 @@ The six menu options are:
 | Wrist Grab | Bad boy grabs your left wrist, you twist and pull it free, then strike back with your palm |
 | Weak Points | Strike the nose, the solar plexus and the groin as they are highlighted |
 | Final Scenario | Guard, block a punch, break a wrist grab, strike and retreat |
-| Free Play | 60 seconds to hit the bad boy, weak spots and faster strikes score more |
+| Free Play - Defensive | De-escalate, protect yourself, and escape. Keep defending until you miss, the timer counts up from zero. |
+| Free Play - Offensive | 60 seconds to hit the bad boy, weak spots and faster strikes score more |
+| Free Play - Expert | De-escalate, protect yourself, and try to hit bad boy. Game runs until hit is taken |
 
 # Instructions for use
 
@@ -45,7 +47,9 @@ The six menu options are:
 | Key | Action |
 |-----------|-----------|
 | M | Open the menu |
-| 1 - 6 | Pick a scenario |
+| 1 - 8 | Pick a scenario |
+| P | Open Progress Screen from menu |
+| I | View instructions before starting scenario |
 | Enter / Space | Start from the instruction screen |
 | Q | Hold to allow left hand movement with mouse |
 | E | Hold to allow right hand movement with mouse |
@@ -89,13 +93,59 @@ The six menu options are:
 | scenes/attacker/hit_zone.gd | Self written |
 | scenes/effects/impact_burst.gd | Self written |
 | assets/models/attacker/attacker_body.fbx | "Ch08" from Mixamo (Adobe), mixamo.com |
-| assets/animations/*.fbx | Animations from Mixamo and recorded with Mimem (AI motion capture). |
-| audio/music/menu_music.ogg | TODO: source |
-| audio/sound-effects/button-click.wav, classic_hurt.wav | TODO: source |
+| assets/animations/grab_wrist.fbx | Wrist grab, recorded by me with [Mimem](https://mimem.ai) (AI motion capture from video) |
+| assets/animations/shouting.fbx | Shout, recorded by me with [Mimem](https://mimem.ai) (AI motion capture from video). |
+| assets/animations/idle.fbx | Idle, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/guard_walk.fbx | Approach walk, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/strutwalk.fbx | Pacing walk, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/walk_away.res | Walk away, a copy of the Mixamo approach walk |
+| assets/animations/hit_reaction.fbx | Stagger, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/step_back.fbx | Step back, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/back_off.fbx | Back off, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/body_shot.fbx | Body shot punch, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/punch_left.fbx | Left-side head punch, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/punch_left_edit.res | Edited copy of punch_left. |
+| assets/animations/punch_right.fbx | Right-side head punch, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/punch_right_edit.res | Edited copy of punch_right |
+| audio/music/menu_music.ogg | "Dramatic Phonk (60s)" from [Pixabay](https://pixabay.com/music/phonk-dramatic-phonk-60s-646208/) |
+| audio/music/game_music.ogg | "Urban - Urban Beat" from [Pixabay](https://pixabay.com/music/alternative-hip-hop-urban-urban-beat-635486/) |
+| audio/sound-effects/button-click.wav, classic_hurt.wav | From [Myinstants](https://www.myinstants.com/en/index/ie/) |
 | addons/godot-xr-tools | From [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools) |
 | addons/godotopenxrvendors | From [Godot OpenXR Vendors plugin](https://github.com/GodotVR/godot_openxr_vendors) |
 | addons/hand_pose_detector | From [Godot XR Tools hand pose detector](https://github.com/GodotVR/godot-xr-tools) |
 | addons/xr-simulator | TODO: source |
+| audio/voice/backaway.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/freeplay_defensive.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/freeplay_offensive.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/hands.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/handsup.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/hit.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/missed_backaway.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/missed_blocked.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/missed_hands.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/missed_handsup.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/missed_strike.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/missed_wrist.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/punch_body.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/punch_left.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/punch_right.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/punch2_body.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/punch2_left.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/punch2_right.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/strike.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/success_backaway.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/success_blocked.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/success_hands.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/success_handsup.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/success_strike.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/success_wrist.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/target_groin.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/target_nose.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/target_solar.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/walking_toward.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/wrist.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/wrist_again.wav | From [TTSFree](https://ttsfree.com/#try-now) |
+| audio/voice/wrong_target.wav | From [TTSFree](https://ttsfree.com/#try-now) |
 
 # References
 
@@ -104,7 +154,11 @@ The six menu options are:
 * [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools)
 * [Self-defence tips: focus on the eyes, nose, throat and groin - Healthline](https://www.healthline.com/health/womens-health/self-defense-tips-escape)
 * [Building an arsenal: target areas - YMAA](https://ftp.ymaa.com/articles/2023/03/building-arsenal-target-areas)
-* TODO: add the sources for the de-escalation and risk-assessment content and any other references
+* [Godot Tutorials](https://www.youtube.com/@Brackeys)
+* [Self Defence Techniques for Beginners](https://www.fusionkungfu.co.uk/self-defence-techniques-for-beginners/)
+* [Pixabay](https://pixabay.com/)
+* [Myinstants](https://www.myinstants.com/en/index/ie/)
+* [TTSFree](https://ttsfree.com/#try-now)
 
 # What I am most proud of in the assignment
 
@@ -113,7 +167,7 @@ Anmool: I was in charge of the animations and hit detection. I'm proud of my wor
 Aron: I am proud of the Free Play mode since I was mainly in charge of implementing it. I think the final result is very entertaining
 while also being quite informational, and I would say it was my favourite part of the project, both to implement and to play. I am also proud of coming up with the five lessons/scenarios that should be in the game, because I think they represent some of the key scenarios that you would need to consider in an actual encounter with a bad boy. 
 
-Rachel:
+Rachel: I am proud of the work I did helping implement the overall UI, progress tracking, free play modes, and audio/voice overs. I think these parts helped make the game feel more complete and entertaining for the player. I especially enjoyed working on the UI because I wanted the menus, instructions, and progress screens to be clear and easy to understand. My favourite part of this project was helping implement the free play modes, as they give players more freedom to practise and replay the skills they learned in the main scenarios. Adding audio and voice overs also helped make the game feel more immersive, and gave the player feedback during gameplay without the player having to stop to ready in the middle of a scenario.
 
 # What I learned
 
@@ -121,7 +175,7 @@ Anmool: In general I learned Godot and GDScript a lot better. At the start the i
 
 Aron: I learned a lot about Godot and GDScript throughout this project. I got first-hand experience working with mixed reality on the Quest, including hand tracking, passthrough, and recentering. I learned how to use signals to connect separate parts of a game without making them depend on each other, and how to use `await` to run a scenario one step at a time. I also learned how to make hit detection follow a character's animation. I learned that some problems only show up on the headset, so it's important to consistently check the real device throughout implementation. I also gained more experience working in a team using Git, including branches, pull requests and merge conflicts.
 
-Rachel:
+Rachel: I learned a lot about developing a VR game in Godot and became much more comfortable with GDScript and learned how to work with nodes, signals, scenes, UI elements, and saving data. One thing I learned was how important it is to think about the player's experience and not just whether the code works.  I had to consider how the player moves between the menu, instructions, scenarios, and progress screen, and make sure each part was easy to understand. I also learned more about working with Git as part of a team. We were all working on different parts of the game at the same time, so I learned how to use branches, pull requests, merge changes, etc. I also learned that testing in VR is very important because something that works well on a computer can have issues when playing with the headset.
 
 # Proposal submitted earlier can go here:
 

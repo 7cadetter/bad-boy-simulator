@@ -7,7 +7,7 @@ Student Number:
 - Aron Mooney C23378476
 - Rachel Barry C23502299
 
-Video: (youtube link)
+Video: [https://youtu.be/uFIDBtc_Ad0](https://youtu.be/uFIDBtc_Ad0)
 
 # Description of the project
 

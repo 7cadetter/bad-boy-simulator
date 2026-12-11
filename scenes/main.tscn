@@ -16,6 +16,7 @@
 [ext_resource type="AudioStream" uid="uid://dg71qa2ygilqt" path="res://audio/music/menu_music.ogg" id="13_trceg"]
 [ext_resource type="AudioStream" uid="uid://ck5xvv5pqx0du" path="res://audio/sound-effects/button-click.wav" id="14_jkv2x"]
 [ext_resource type="AudioStream" uid="uid://cumd3sij5x3p5" path="res://audio/music/game_music.ogg" id="15_jbj1t"]
+[ext_resource type="AudioStream" path="res://audio/music/epic_music.mp3" id="16_epic"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_akxyx"]
 radius = 0.08
@@ -178,6 +179,7 @@ script = ExtResource("7_stg3")
 script = ExtResource("8_menu")
 menu_music = ExtResource("13_trceg")
 gameplay_music = ExtResource("15_jbj1t")
+epic_music = ExtResource("16_epic")
 
 [node name="SelectSound" type="AudioStreamPlayer3D" parent="HomeMenu" unique_id=678605209]
 stream = ExtResource("14_jkv2x")

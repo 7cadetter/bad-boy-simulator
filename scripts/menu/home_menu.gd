@@ -97,6 +97,7 @@ var _progress_button_nodes: Array[Node] = []
 
 @export var menu_music: AudioStream
 @export var gameplay_music: AudioStream
+@export var epic_music: AudioStream   # final scenario and extreme free play
 @export var music_fade_time := 0.5
 
 @onready var music_player: AudioStreamPlayer = $"../BackgroundMusic"
@@ -223,9 +224,14 @@ func play_menu_music() -> void:
 func play_gameplay_music() -> void:
 	_change_music(gameplay_music)
 
+func play_epic_music() -> void:
+	_change_music(epic_music)
+
 func _change_music(new_stream: AudioStream) -> void:
 	if new_stream == null:
 		return
+	if new_stream is AudioStreamMP3:
+		new_stream.loop = true
 	# Already playing this song
 	if music_player.stream == new_stream and music_player.playing:
 		return
@@ -945,8 +951,11 @@ func _on_lesson_completed(
 	play_menu_music()
 	show_menu()
 
-func _on_any_lesson_started(_id: StringName) -> void:
-	play_gameplay_music()
+func _on_any_lesson_started(id: StringName) -> void:
+	if id == &"final_scenario" or id == &"expert_free_play":
+		play_epic_music()
+	else:
+		play_gameplay_music()
 	if _active:
 		hide_menu()
 

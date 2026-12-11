@@ -1,6 +1,6 @@
 extends Area3D
 
-const BURST = preload("res://scenes/effects/impact_burst.tscn")
+const BURST = preload("res://scenes/effects/explosion.tscn")
 
 @export var min_speed = 1.5
 var _cooldown := false
@@ -28,6 +28,8 @@ func _hit(speed: float, where: Vector3) -> void:
 	var burst = BURST.instantiate()
 	get_tree().current_scene.add_child(burst)
 	burst.global_position = where
+	burst.emitting = true
+	burst.finished.connect(burst.queue_free)
 	await get_tree().create_timer(0.3).timeout
 	_cooldown = false
 

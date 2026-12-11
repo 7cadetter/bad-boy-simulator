@@ -17,7 +17,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 config/name="Bad Boy Simulator"
 run/main_scene="uid://cq8sn28j8u5nb"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="uid://bh3qvhk5555g1"
 
 [autoload]
 

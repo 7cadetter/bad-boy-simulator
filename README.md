@@ -91,8 +91,8 @@ The six menu options are:
 | scenes/attacker/hit_zone.gd | Self written |
 | scenes/attacker/attacker_test.gd | Self written |
 | scenes/effects/impact_burst.gd | Self written |
-| assets/models/attacker/attacker_body.fbx | TODO: source of the model |
-| assets/animations/*.fbx | TODO: source of the motion capture / animations |
+| assets/models/attacker/attacker_body.fbx | "Ch08" from Mixamo (Adobe), mixamo.com |
+| assets/animations/*.fbx | Animations from Mixamo and recorded with Mimem (AI motion capture). |
 | audio/music/menu_music.ogg | TODO: source |
 | audio/sound-effects/button-click.wav, classic_hurt.wav | TODO: source |
 | addons/godot-xr-tools | From [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools) |

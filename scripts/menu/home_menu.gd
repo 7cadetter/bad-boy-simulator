@@ -60,7 +60,7 @@ const INSTRUCTIONS := {
 
 var _completed_scenarios: Dictionary = {}
 
-@export var panel_size := Vector3(0.33, 0.22, 0.04)
+@export var panel_size := Vector3(0.36, 0.22, 0.04)
 @export var spacing := 0.38
 @export var menu_height := 1.4
 @export var menu_distance := 1.1
@@ -121,7 +121,7 @@ func _build() -> void:
 		add_child(mesh)
 		_panels[s["id"]] = mesh
 
-		_add_label("%d\n%s" % [i + 1, s["title"]], pos + Vector3(0, 0.02, panel_size.z / 2 + 0.005), 0.0013, Color.WHITE)
+		_add_label(s["title"], pos + Vector3(0, 0.02, panel_size.z / 2 + 0.005), 0.0013, Color.WHITE)
 		if not s["ready"]:
 			_add_label("coming soon", pos + Vector3(0, -0.07, panel_size.z / 2 + 0.005), 0.0009, Color(1, 1, 1, 0.7))
 

@@ -41,6 +41,16 @@ const TARGET_TEXT := {
 	&"groin": "Strike the GROIN (orange marker)",
 }
 
+const DEFENSIVE_FREE_PLAY := &"defensive_free_play"
+
+const DEFENSE_TYPES := [
+	&"deescalate",
+	&"block_left",
+	&"block_right",
+	&"block_body",
+	&"wrist",
+]
+
 var _run := 0
 var _active := false
 var _target_i := 0
@@ -52,8 +62,16 @@ var _fp_pending := false
 var _fp_best_pts := 0
 var _fp_best_zone: StringName = &""
 
+var _defensive_elapsed := 0.0
+var _defensive_run := 0
+
 func _ready() -> void:
 	Events.lesson_started.connect(start)
+
+func _process(delta: float) -> void:
+	if _active and _defensive_run == _run:
+		_defensive_elapsed += delta
+		Events.defensive_timer.emit(_defensive_elapsed)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == debug_key_start_wrist:
@@ -71,6 +89,9 @@ func start(id: StringName) -> void:
 		Events.attacker_zone_hit.disconnect(_on_free_hit)
 	if id == &"free_play":
 		_start_free_play()
+		return
+	if id == DEFENSIVE_FREE_PLAY:
+		_start_defensive_free_play()
 		return
 	if not SEQUENCES.has(id):
 		return
@@ -129,6 +150,152 @@ func _start_free_play() -> void:
 	await get_tree().create_timer(2.0).timeout
 	if not _active and run == _run:
 		Events.attacker_reset.emit()
+
+func _start_defensive_free_play() -> void:
+	_run += 1
+	var run := _run
+	_active = true
+	_defensive_run = run
+	_defensive_elapsed = 0.0
+	Events.countdown.emit(0.0)
+	Events.defensive_timer.emit(0.0)
+	_say("Defensive free play! Stay calm and defend yourself.")
+	Events.attacker_reset.emit()
+	await get_tree().process_frame
+	if not _alive(run):
+		return
+	_engage()
+	var last_defense := &""
+	while _alive(run):
+		# Pick a defense, avoiding the same one twice in a row.
+		var defense := _random_defense(last_defense)
+		last_defense = defense
+		var success := await _do_defensive_step(defense, run)
+		if not _alive(run):
+			return
+		if not success:
+			# Keep the final survival time visible.
+			Events.defensive_timer.emit(_defensive_elapsed)
+			_say(
+				"Defense failed! Survival time: %.1f seconds" % _defensive_elapsed,
+				false
+			)
+			print("DEFENSIVE FREE PLAY FAILED: ", _defensive_elapsed, " seconds")
+			_active = false
+			Events.lesson_completed.emit(
+				DEFENSIVE_FREE_PLAY,
+				clampf(_defensive_elapsed / 60.0, 0.0, 1.0)
+			)
+			await get_tree().create_timer(2.0).timeout
+			if run == _run:
+				Events.defensive_timer.emit(-1.0)
+				Events.attacker_reset.emit()
+			return
+		# Brief pause between successful defenses.
+		if not await _wait(0.5, run):
+			return
+
+func _random_defense(previous: StringName) -> StringName:
+	var choices := DEFENSE_TYPES.duplicate()
+	if previous != &"" and choices.size() > 1:
+		choices.erase(previous)
+	return choices[randi() % choices.size()]
+
+func _do_defensive_step(step: StringName, run: int) -> bool:
+	match step:
+		&"deescalate":
+			return await _defense_deescalate(run)
+		&"block_left":
+			return await _defense_block(run, &"left")
+		&"block_right":
+			return await _defense_block(run, &"right")
+		&"block_body":
+			return await _defense_block(run, &"body")
+		&"wrist":
+			return await _defense_wrist(run)
+	return false
+
+func _defense_deescalate(run: int) -> bool:
+	_engage()
+	Events.attacker_play.emit(&"shout")
+	_say("Stay calm. Put BOTH hands up to de-escalate.")
+	var q := await _wait_gesture(
+		[&"guard_up"],
+		guard_timeout,
+		run,
+		false
+	)
+	if not _alive(run):
+		return false
+	if q < 0.0:
+		_say("You didn't put your hands up in time.", false)
+		return false
+	_say("Good. Stay calm and keep your hands up.")
+	# Let the attacker settle before the next threat.
+	if not await _wait(0.7, run):
+		return false
+	return true
+
+func _defense_block(run: int, mode: StringName) -> bool:
+	_engage()
+	var clip: StringName
+	match mode:
+		&"left":
+			clip = &"punch_left"
+			_say("LEFT punch! Block with your LEFT hand!")
+		&"right":
+			clip = &"punch_right"
+			_say("RIGHT punch! Block with your RIGHT hand!")
+		&"body":
+			clip = &"body_shot"
+			_say("BODY SHOT! Cover your stomach!")
+		_:
+			return false
+	var state := {"impact": false}
+	var cb := func(_kind: StringName) -> void:
+		state["impact"] = true
+	Events.attacker_attack_impact.connect(cb)
+	Events.attacker_play.emit(clip)
+	var impact_time := _impact_time(clip)
+	var t := 0.0
+	var last_block := -10.0
+	while not state["impact"] and t < impact_time + 0.5 and _alive(run):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if _block_pose(mode):
+			last_block = t
+	Events.attacker_attack_impact.disconnect(cb)
+	if not _alive(run):
+		return false
+	var blocked := (t - last_block) <= 0.5
+	if blocked:
+		_say("Blocked!")
+		var where := _cam().global_position - _cam().global_basis.z * 0.4
+		if _block_hand:
+			where = _block_hand.global_position
+		Events.attack_blocked.emit(where)
+		return true
+	_say("You got hit! Defense failed.", false)
+	return false
+
+func _defense_wrist(run: int) -> bool:
+	_engage()
+	_say("He's grabbing your wrist! Pull it free!")
+	Events.attacker_play.emit(&"grab_wrist")
+	var q := await _wait_gesture(
+		[&"wrist_escape"],
+		escape_timeout,
+		run,
+		false
+	)
+	if not _alive(run):
+		return false
+	if q < 0.0:
+		_say("You didn't escape the wrist grab.", false)
+		return false
+	Events.attacker_play.emit(&"step_back")
+	_say("Free! Good escape.")
+	return true
 
 func _free_points(zone: StringName, speed: float) -> int:
 	var base: int = ZONE_BASE.get(zone, OTHER_BASE)
@@ -227,20 +394,22 @@ func _block_pose(mode: StringName) -> bool:
 	return false
 
 # Returns the gesture quality, or -1.0 on timeout.
-func _wait_gesture(names: Array, timeout: float, run: int) -> float:
+func _wait_gesture(names: Array, timeout: float, run: int, show_countdown := true) -> float:
 	var state := {"hit": false, "q": 0.0}
 	var cb := func(g: StringName, q: float) -> void:
 		if g in names and not state["hit"]:
 			state["hit"] = true
 			state["q"] = q
 	Events.gesture_detected.connect(cb)
-	Events.countdown.emit(timeout)
+	if show_countdown:
+		Events.countdown.emit(timeout)
 	var t := 0.0
 	while not state["hit"] and t < timeout and _alive(run):
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	Events.gesture_detected.disconnect(cb)
-	Events.countdown.emit(0.0)
+	if show_countdown:
+		Events.countdown.emit(0.0)
 	return state["q"] if state["hit"] else -1.0
 
 # ---------- steps (each returns a 0..1 score, or -1 for "not scored") ----------

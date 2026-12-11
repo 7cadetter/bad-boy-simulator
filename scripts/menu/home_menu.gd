@@ -9,7 +9,8 @@ extends Node3D
 	{"id": &"wrist_grab", "title": "Wrist\nGrab", "ready": true},
 	{"id": &"weak_points", "title": "Weak\nPoints", "ready": true},
 	{"id": &"final_scenario", "title": "Final\nScenario", "ready": true},
-	{"id": &"free_play", "title": "Free\nPlay", "ready": true, "row": 1, "color": Color(0.85, 0.15, 0.15)},
+	{"id": &"free_play", "title": "OFFENSIVE", "ready": true, "row": 1, "color": Color(0.75, 0.2, 0.15)},
+{"id": &"defensive_free_play", "title": "DEFENSIVE", "ready": true, "row": 1, "color": Color(0.75, 0.2, 0.15)},
 ]
 
 # Shown on an instruction screen before each scenario starts. Edit the text here.
@@ -42,6 +43,12 @@ const INSTRUCTIONS := {
 		"title": "Free Play",
 		"summary": "Practice your skills freely and see how high you can score.",
 		"body": "1. Weak spots score the most: nose, solar plexus and groin.\n\n2. The head and body score less.\n\n3. The faster your strike, the more points you get.",
+	},
+	
+	&"defensive_free_play": {
+		"title": "Defensive Free Play",
+		"summary": "De-escalate, protect yourself, and escape. Keep defending until you miss. Your timer counts up from zero.",
+		"body": "1. Raise both hands when the attacker approaches.\n\n2. Block the incoming punch with the correct hand.\n\n3. Cover the body when attacked.\n\n4. If your wrist is grabbed, escape the grip.",
 	},
 
 	&"final_scenario": {
@@ -91,7 +98,8 @@ func _ready() -> void:
 
 func _build() -> void:
 	_add_label("BAD BOY SIMULATOR", Vector3(0, menu_height + 0.45, -menu_distance), 0.004, Color.WHITE)
-	_add_label("Touch a scenario", Vector3(0, menu_height + 0.32, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
+	_add_label("Touch a Scenario", Vector3(0, menu_height + 0.25, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
+	_add_label("Free Play Mode", Vector3(0, menu_height - 0.25, -menu_distance), 0.0016, Color(0.8, 0.8, 0.8))
 	var n := scenarios.size()
 	var n_top := 0
 	for o in scenarios:
@@ -100,8 +108,9 @@ func _build() -> void:
 	for i in n:
 		var s: Dictionary = scenarios[i]
 		var row: int = s.get("row", 0)
-		var x := (i - (n_top - 1) / 2.0) * spacing if row == 0 else 0.0
-		var pos := Vector3(x, menu_height - row * (panel_size.y + 0.06), -menu_distance)
+		var x := (i - (n_top - 1) / 2.0) * spacing if row == 0 else (i - n_top - 0.5) * spacing
+		var y := menu_height if row == 0 else menu_height - 0.45
+		var pos := Vector3(x, y, -menu_distance)
 
 		var mesh := MeshInstance3D.new()
 		var box := BoxMesh.new()

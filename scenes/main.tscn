@@ -74,7 +74,7 @@ script = ExtResource("2_jyhfs")
 
 [node name="FeedbackLabel" type="Label3D" parent="XROrigin3D/XRCamera3D" unique_id=205811616]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -1)
-pixel_size = 0.0012
+pixel_size = 0.00102
 no_depth_test = true
 render_priority = 10
 outline_render_priority = 9
@@ -86,7 +86,7 @@ script = ExtResource("9_fb")
 
 [node name="CountdownLabel" type="Label3D" parent="XROrigin3D/XRCamera3D" unique_id=1241409970]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -1)
-pixel_size = 0.002
+pixel_size = 0.0017
 no_depth_test = true
 render_priority = 10
 outline_render_priority = 9

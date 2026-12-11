@@ -99,6 +99,7 @@ var _progress_button_nodes: Array[Node] = []
 @export var gameplay_music: AudioStream
 @export var epic_music: AudioStream   # final scenario and extreme free play
 @export var music_fade_time := 0.5
+const TEXT_SCALE := 0.85   # all menu text size (1.0 = original)
 
 @onready var music_player: AudioStreamPlayer = $"../BackgroundMusic"
 
@@ -302,7 +303,7 @@ func _add_intro_label(
 ) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
-	l.pixel_size = pixel
+	l.pixel_size = pixel * TEXT_SCALE
 	l.font_size = 64
 	l.modulate = c
 	l.position = pos
@@ -421,7 +422,7 @@ func _mat(c: Color) -> StandardMaterial3D:
 func _add_label(text: String, pos: Vector3, pixel: float, c: Color) -> void:
 	var l := Label3D.new()
 	l.text = text
-	l.pixel_size = pixel
+	l.pixel_size = pixel * TEXT_SCALE
 	l.font_size = 64
 	l.modulate = c
 	l.position = pos
@@ -526,7 +527,7 @@ func _create_progress_button() -> void:
 	var label := Label3D.new()
 	label.name = "ProgressButtonLabel"
 	label.text = "PROGRESS"
-	label.pixel_size = 0.0013
+	label.pixel_size = 0.0013 * TEXT_SCALE
 	label.font_size = 64
 	label.modulate = Color.WHITE
 	label.position = pos + Vector3(0, 0.02, panel_size.z / 2 + 0.005)

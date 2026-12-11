@@ -210,8 +210,12 @@ func _start_free_play() -> void:
 	Events.countdown.emit(0.0)
 	_say("Time! Final score: %d" % _fp_score)
 	print("FREE PLAY SCORE ", _fp_score)
+	Events.free_play_score.emit(_fp_score)
 	_active = false
-	Events.lesson_completed.emit(&"free_play", clampf(_fp_score / FREE_PLAY_TARGET, 0.0, 1.0))
+	Events.lesson_completed.emit(
+		&"free_play",
+		clampf(_fp_score / FREE_PLAY_TARGET, 0.0, 1.0)
+	)
 	await get_tree().create_timer(2.0).timeout
 	if not _active and run == _run:
 		Events.attacker_reset.emit()
@@ -248,6 +252,7 @@ func _start_defensive_free_play() -> void:
 				false
 			)
 			print("DEFENSIVE FREE PLAY FAILED: ", _defensive_elapsed, " seconds")
+			Events.defensive_finished.emit(_defensive_elapsed)
 			_active = false
 			Events.lesson_completed.emit(
 				DEFENSIVE_FREE_PLAY,

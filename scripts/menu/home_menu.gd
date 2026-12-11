@@ -10,7 +10,7 @@ extends Node3D
 	{"id": &"weak_points", "title": "Weak\nPoints", "ready": true},
 	{"id": &"final_scenario", "title": "Final\nScenario", "ready": true},
 	{"id": &"free_play", "title": "OFFENSIVE", "ready": true, "row": 1, "color": Color(0.75, 0.2, 0.15)},
-{"id": &"defensive_free_play", "title": "DEFENSIVE", "ready": true, "row": 1, "color": Color(0.75, 0.2, 0.15)},
+	{"id": &"defensive_free_play", "title": "DEFENSIVE", "ready": true, "row": 1, "color": Color(0.75, 0.2, 0.15)},
 ]
 
 # Shown on an instruction screen before each scenario starts. Edit the text here.
@@ -60,6 +60,12 @@ const INSTRUCTIONS := {
 
 var _completed_scenarios: Dictionary = {}
 
+const PROGRESS_FILE := "user://progress.cfg"
+
+var _scenario_best: Dictionary = {}
+var _offensive_high_score := 0
+var _defensive_best_time := 0.0
+
 @export var panel_size := Vector3(0.36, 0.22, 0.04)
 @export var spacing := 0.38
 @export var menu_height := 1.4
@@ -83,6 +89,10 @@ var _instr_nodes: Array[Node] = []
 var _brief_id: StringName = &""
 var _brief_nodes: Array[Node] = []
 
+var _progress_nodes: Array[Node] = []
+var _progress_active := false
+var _progress_button_nodes: Array[Node] = []
+
 @export var menu_music: AudioStream
 @export var gameplay_music: AudioStream
 @export var music_fade_time := 0.5
@@ -90,11 +100,14 @@ var _brief_nodes: Array[Node] = []
 @onready var music_player: AudioStreamPlayer = $"../BackgroundMusic"
 
 func _ready() -> void:
+	_load_progress()
 	play_menu_music()
 	_build()
 	_show_intro()
 	Events.lesson_completed.connect(_on_lesson_completed)
 	Events.lesson_started.connect(_on_any_lesson_started)
+	Events.free_play_score.connect(_on_free_play_score)
+	Events.defensive_finished.connect(_on_defensive_finished)
 
 func _build() -> void:
 	_add_label("BAD BOY SIMULATOR", Vector3(0, menu_height + 0.45, -menu_distance), 0.004, Color.WHITE)
@@ -134,6 +147,7 @@ func _build() -> void:
 		area.position = pos
 		area.area_entered.connect(_on_touched.bind(s["id"]))
 		add_child(area)
+	_create_progress_button()
 
 func play_menu_music() -> void:
 	_change_music(menu_music)
@@ -175,6 +189,14 @@ func _show_intro() -> void:
 	# Hide the normal menu elements, but DON'T hide HomeMenu itself.
 	for id in _panels:
 		_panels[id].visible = false
+	# Hide the PROGRESS button completely on the intro screen.
+	for n in _progress_button_nodes:
+		if is_instance_valid(n):
+			if n is Area3D:
+				n.monitorable = false
+				n.monitoring = false
+			else:
+				n.visible = false
 	for child in get_children():
 		if child is Area3D:
 			child.monitorable = false
@@ -254,6 +276,50 @@ func _create_intro_menu_button() -> void:
 	# Same hand interaction used by scenario buttons
 	area.area_entered.connect(_on_intro_menu_touched)
 
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(PROGRESS_FILE) != OK:
+		return
+	for id in [
+		&"guard_retreat",
+		&"block_punch",
+		&"wrist_grab",
+		&"weak_points",
+		&"final_scenario",
+	]:
+		var value = config.get_value("scenarios", String(id), 0.0)
+		_scenario_best[id] = float(value)
+		if float(value) >= 1.0:
+			_completed_scenarios[id] = true
+	_offensive_high_score = int(
+		config.get_value("free_play", "offensive_high_score", 0)
+	)
+	_defensive_best_time = float(
+		config.get_value("free_play", "defensive_best_time", 0.0)
+	)
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	for id in _scenario_best:
+		config.set_value(
+			"scenarios",
+			String(id),
+			_scenario_best[id]
+		)
+	config.set_value(
+		"free_play",
+		"offensive_high_score",
+		_offensive_high_score
+	)
+	config.set_value(
+		"free_play",
+		"defensive_best_time",
+		_defensive_best_time
+	)
+	var err := config.save(PROGRESS_FILE)
+	if err != OK:
+		push_warning("Could not save progress: %s" % err)
+
 func _color_for(s: Dictionary) -> Color:
 	if s.has("color"):
 		return s["color"]
@@ -296,9 +362,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
 			_start_from_instructions()
 		return
-	# Normal menu
+	# Progress screen
+	if _progress_active:
+		if event.keycode == KEY_ESCAPE or event.keycode == KEY_M:
+			_close_progress()
+		return
+		# Normal menu
 	if event.keycode == reopen_key:
 		show_menu()
+		return
+	# P = Progress
+	if event.keycode == KEY_P:
+		if _active:
+			_show_progress()
 		return
 	var idx: int = event.keycode - KEY_1
 	if _active and idx >= 0 and idx < scenarios.size():
@@ -346,6 +422,44 @@ func _select(id: StringName) -> void:
 	print("MENU: instructions for ", id)
 	hide_menu()
 	_show_brief(id)
+
+func _create_progress_button() -> void:
+	var pos := Vector3(spacing * 1.8, menu_height - 0.45, -menu_distance)
+	var mesh := MeshInstance3D.new()
+	mesh.name = "ProgressButtonMesh"
+	var box := BoxMesh.new()
+	box.size = Vector3(0.42, 0.22, 0.04)
+	mesh.mesh = box
+	mesh.material_override = _mat(Color(0.35, 0.35, 0.45))
+	mesh.position = pos
+	add_child(mesh)
+	_progress_button_nodes.append(mesh)
+	var label := Label3D.new()
+	label.name = "ProgressButtonLabel"
+	label.text = "PROGRESS"
+	label.pixel_size = 0.0013
+	label.font_size = 64
+	label.modulate = Color.WHITE
+	label.position = pos + Vector3(0, 0.02, panel_size.z / 2 + 0.005)
+	add_child(label)
+	_progress_button_nodes.append(label)
+	var area := Area3D.new()
+	area.name = "ProgressButtonArea"
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.42, 0.22, 0.15)
+	shape.shape = bs
+	area.add_child(shape)
+	area.position = pos
+	area.area_entered.connect(_on_progress_touched)
+	add_child(area)
+	_progress_button_nodes.append(area)
+
+func _on_progress_touched(area: Area3D) -> void:
+	var hand := area.get_parent()
+
+	if hand != null and "velocity" in hand:
+		_try_button_action(_show_progress)
 
 func _show_brief(id: StringName) -> void:
 	if not INSTRUCTIONS.has(id):
@@ -559,6 +673,13 @@ func hide_menu() -> void:
 	_active = false
 	for id in _panels:
 		_panels[id].visible = false
+	for n in _progress_button_nodes:
+		if is_instance_valid(n):
+			if n is Area3D:
+				n.monitorable = false
+				n.monitoring = false
+			else:
+				n.visible = false
 	for c in get_children():
 		if c is Area3D and c != _intro_menu_area:
 			c.monitorable = false
@@ -568,18 +689,133 @@ func hide_menu() -> void:
 
 func show_menu() -> void:
 	_active = true
+	_progress_active = false
 	for id in _panels:
 		_panels[id].visible = true
 		if _completed_scenarios.has(id):
 			_panels[id].material_override = _mat(Color(0.102, 0.541, 0.251, 1.0))
 		else:
 			_panels[id].material_override = _mat(_color_for(_find(id)))
+	for n in _progress_button_nodes:
+		if is_instance_valid(n):
+			if n is Area3D:
+				n.monitorable = true
+				n.monitoring = true
+			else:
+				n.visible = true
 	for c in get_children():
 		if c is Area3D and c != _intro_menu_area:
 			c.monitorable = true
 			c.monitoring = true
 		if c is Label3D and c not in _intro_nodes:
 			c.visible = true
+
+func _show_progress() -> void:
+	_progress_active = true
+	_active = false
+	for id in _panels:
+		_panels[id].visible = false
+	for n in _progress_button_nodes:
+		if is_instance_valid(n):
+			if n is Area3D:
+				n.monitorable = false
+				n.monitoring = false
+			else:
+				n.visible = false
+	for child in get_children():
+		if child is Area3D:
+			child.monitoring = false
+			child.monitorable = false
+		elif child is Label3D:
+			child.visible = false
+	var c := Vector3(0, 1.5, -menu_distance)
+	var bg := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(1.25, 1.25, 0.03)
+	bg.mesh = box
+	bg.material_override = _mat(Color(0.08, 0.1, 0.16))
+	bg.position = c
+	add_child(bg)
+	_progress_nodes.append(bg)
+	var title := _add_intro_label(
+		"PROGRESS",
+		c + Vector3(0, 0.48, 0.03),
+		0.003,
+		Color.WHITE
+	)
+	_progress_nodes.append(title)
+	var text := ""
+	text += "SCENARIOS\n\n"
+	var scenario_names := {
+		&"guard_retreat": "Guard & Retreat",
+		&"block_punch": "Block a Punch",
+		&"wrist_grab": "Wrist Grab",
+		&"weak_points": "Weak Points",
+		&"final_scenario": "Final Scenario",
+	}
+	for id in scenario_names:
+		var best: float = float(_scenario_best.get(id, 0.0))
+		var percent := roundi(best * 100.0)
+		text += "%-20s %3d%%\n" % [
+			scenario_names[id],
+			percent
+		]
+	text += "\nFREE PLAY\n\n"
+	text += "Offensive High Score: %d\n" % _offensive_high_score
+	text += "Defensive Best: %.1f sec\n" % _defensive_best_time
+	var stats := _add_intro_label(
+		text,
+		c + Vector3(-0.5, 0.35, 0.03),
+		0.0014,
+		Color(0.9, 0.9, 0.9)
+	)
+	stats.font_size = 40
+	stats.width = 850.0
+	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	stats.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_progress_nodes.append(stats)
+	# Back button
+	var bpos := c + Vector3(0, -0.5, 0.03)
+	var btn := MeshInstance3D.new()
+	var bbox := BoxMesh.new()
+	bbox.size = Vector3(0.4, 0.14, 0.05)
+	btn.mesh = bbox
+	btn.material_override = _mat(Color(0.15, 0.45, 0.85))
+	btn.position = bpos
+	add_child(btn)
+	_progress_nodes.append(btn)
+	var label := _add_intro_label(
+		"BACK",
+		bpos + Vector3(0, 0, 0.03),
+		0.0018,
+		Color.WHITE
+	)
+	_progress_nodes.append(label)
+	var area := Area3D.new()
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.4, 0.14, 0.15)
+	shape.shape = bs
+	area.add_child(shape)
+	area.position = bpos
+	area.area_entered.connect(_on_progress_back_touched)
+	add_child(area)
+	_progress_nodes.append(area)
+
+func _close_progress() -> void:
+	_progress_active = false
+	for n in _progress_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_progress_nodes.clear()
+	show_menu()
+
+func _on_progress_back_touched(area: Area3D) -> void:
+	var hand := area.get_parent()
+
+	if hand != null and "velocity" in hand:
+		_try_button_action(_close_progress)
 
 func _set_scenario_completed(id: StringName) -> void:
 	if not _panels.has(id):
@@ -588,6 +824,23 @@ func _set_scenario_completed(id: StringName) -> void:
 	panel.material_override = _mat(Color(0.1, 0.75, 0.25))
 
 func _on_lesson_completed(id: StringName, score: float) -> void:
+	# Offensive free play doesn't use the normal scenario percentage.
+	if id == &"free_play":
+		await get_tree().create_timer(reopen_delay).timeout
+		play_menu_music()
+		show_menu()
+		return
+	# Defensive free play stores its time separately.
+	if id == &"defensive_free_play":
+		await get_tree().create_timer(reopen_delay).timeout
+		play_menu_music()
+		show_menu()
+		return
+	# Normal scenario: keep the highest percentage ever achieved.
+	var old_best: float = float(_scenario_best.get(id, 0.0))
+	if score > old_best:
+		_scenario_best[id] = score
+		_save_progress()
 	if score >= 1.0:
 		_completed_scenarios[id] = true
 		_set_scenario_completed(id)
@@ -599,3 +852,13 @@ func _on_any_lesson_started(_id: StringName) -> void:
 	play_gameplay_music()
 	if _active:
 		hide_menu()
+
+func _on_free_play_score(score: int) -> void:
+	if score > _offensive_high_score:
+		_offensive_high_score = score
+		_save_progress()
+
+func _on_defensive_finished(seconds: float) -> void:
+	if seconds > _defensive_best_time:
+		_defensive_best_time = seconds
+		_save_progress()

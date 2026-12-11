@@ -15,3 +15,5 @@ signal attacker_attack_impact(kind: StringName)
 signal countdown(seconds: float)   # 0 hides the on-screen timer
 signal defensive_timer(seconds: float)   # 0 hides the defensive timer
 signal attack_blocked(where: Vector3)
+signal free_play_score(score: int)
+signal defensive_finished(seconds: float)

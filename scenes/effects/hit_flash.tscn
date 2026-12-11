@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/effects/hit_flash.gd" id="1_flash"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_flash"]
+size = Vector2(2, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_red"]
+shading_mode = 0
+albedo_color = Color(0.9, 0.05, 0.05, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_red"]
+material = SubResource("StandardMaterial3D_red")
+radius = 0.015
+height = 0.03
+
+[node name="HitFlash" type="Node3D"]
+script = ExtResource("1_flash")
+
+[node name="Flash" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.15)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_flash")
+
+[node name="Particles" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.4)
+emitting = false
+amount = 40
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+mesh = SubResource("SphereMesh_red")
+emission_shape = 3
+emission_box_extents = Vector3(0.35, 0.25, 0.02)
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.2
+initial_velocity_max = 0.6
+scale_amount_min = 0.6
+scale_amount_max = 1.4

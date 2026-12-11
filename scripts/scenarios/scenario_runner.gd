@@ -125,6 +125,16 @@ var _expert_score := 0
 
 func _ready() -> void:
 	Events.lesson_started.connect(start)
+	Events.lesson_cancelled.connect(_cancel)
+
+func _cancel() -> void:
+	_run += 1
+	_active = false
+	if Events.attacker_zone_hit.is_connected(_on_free_hit):
+		Events.attacker_zone_hit.disconnect(_on_free_hit)
+	Events.countdown.emit(0.0)
+	Events.feedback.emit("", true)
+	Events.attacker_reset.emit()
 
 func _process(delta: float) -> void:
 	if _active and _defensive_run == _run:
@@ -358,6 +368,7 @@ func _defense_block(run: int, mode: StringName) -> bool:
 			where = _block_hand.global_position
 		Events.attack_blocked.emit(where)
 		return true
+	Events.player_hit.emit()
 	_say("You got hit! Defense failed.", false, &"missed_blocked")
 	return false
 
@@ -573,6 +584,7 @@ func _step_punch(run: int, mode: StringName) -> float:
 	else:
 		var hint := {&"left": "LEFT punch! Block with your LEFT hand!", &"right": "RIGHT punch! Block with your RIGHT hand!", &"body": "BODY SHOT! Cover your stomach!"}
 		var hint_voice := {&"left": &"punch2_left",&"right": &"punch2_right",&"body": &"punch2_body"}
+		Events.player_hit.emit()
 		_say(hint[mode], false, hint_voice[mode])
 	if not await _wait(1.0, run):
 		return 0.0

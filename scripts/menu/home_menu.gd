@@ -449,6 +449,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 		# Normal menu
 	if event.keycode == reopen_key:
+		Events.lesson_cancelled.emit()
 		show_menu()
 		return
 	# P = Progress

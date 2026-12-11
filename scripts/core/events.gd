@@ -18,3 +18,4 @@ signal attack_blocked(where: Vector3)
 signal free_play_score(score: int)
 signal defensive_finished(seconds: float)
 signal expert_free_play_score(score: int)
+signal lesson_cancelled   # M pressed: stop the running scenario

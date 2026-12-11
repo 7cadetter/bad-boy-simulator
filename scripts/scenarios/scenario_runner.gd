@@ -125,6 +125,16 @@ var _expert_score := 0
 
 func _ready() -> void:
 	Events.lesson_started.connect(start)
+	Events.lesson_cancelled.connect(_cancel)
+
+func _cancel() -> void:
+	_run += 1
+	_active = false
+	if Events.attacker_zone_hit.is_connected(_on_free_hit):
+		Events.attacker_zone_hit.disconnect(_on_free_hit)
+	Events.countdown.emit(0.0)
+	Events.feedback.emit("", true)
+	Events.attacker_reset.emit()
 
 func _process(delta: float) -> void:
 	if _active and _defensive_run == _run:

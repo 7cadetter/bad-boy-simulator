@@ -85,11 +85,8 @@ The six menu options are:
 | scripts/ui/feedback_label.gd | Self written |
 | scripts/interaction/gesture_detector.gd | Self written |
 | scripts/interaction/wrist_escape.gd | Self written |
-| scripts/interaction/stage3_controller.gd | Self written (early prototype, no longer used) |
-| scripts/strike_pad.gd | Self written (early prototype, replaced by hit_zone.gd) |
 | scenes/attacker/attacker.gd | Self written |
 | scenes/attacker/hit_zone.gd | Self written |
-| scenes/attacker/attacker_test.gd | Self written |
 | scenes/effects/impact_burst.gd | Self written |
 | assets/models/attacker/attacker_body.fbx | TODO: source of the model |
 | assets/animations/*.fbx | TODO: source of the motion capture / animations |

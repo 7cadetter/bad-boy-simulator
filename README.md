@@ -89,7 +89,20 @@ The six menu options are:
 | scenes/attacker/hit_zone.gd | Self written |
 | scenes/effects/impact_burst.gd | Self written |
 | assets/models/attacker/attacker_body.fbx | "Ch08" from Mixamo (Adobe), mixamo.com |
-| assets/animations/*.fbx | Animations from Mixamo and recorded with Mimem (AI motion capture). |
+| assets/animations/grab_wrist.fbx | Wrist grab, recorded by me with [Mimem](https://mimem.ai) (AI motion capture from video) |
+| assets/animations/shouting.fbx | Shout, recorded by me with [Mimem](https://mimem.ai) (AI motion capture from video). |
+| assets/animations/idle.fbx | Idle, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/guard_walk.fbx | Approach walk, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/strutwalk.fbx | Pacing walk, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/walk_away.res | Walk away, a copy of the Mixamo approach walk |
+| assets/animations/hit_reaction.fbx | Stagger, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/step_back.fbx | Step back, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/back_off.fbx | Back off, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/body_shot.fbx | Body shot punch, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/punch_left.fbx | Left-side head punch, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/punch_left_edit.res | Edited copy of punch_left. |
+| assets/animations/punch_right.fbx | Right-side head punch, from [Mixamo](https://www.mixamo.com). |
+| assets/animations/punch_right_edit.res | Edited copy of punch_right |
 | audio/music/menu_music.ogg | TODO: source |
 | audio/sound-effects/button-click.wav, classic_hurt.wav | TODO: source |
 | addons/godot-xr-tools | From [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools) |

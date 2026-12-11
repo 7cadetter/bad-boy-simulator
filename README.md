@@ -88,8 +88,8 @@ The six menu options are:
 | scenes/attacker/attacker.gd | Self written |
 | scenes/attacker/hit_zone.gd | Self written |
 | scenes/effects/impact_burst.gd | Self written |
-| assets/models/attacker/attacker_body.fbx | TODO: source of the model |
-| assets/animations/*.fbx | TODO: source of the motion capture / animations |
+| assets/models/attacker/attacker_body.fbx | "Ch08" from Mixamo (Adobe), mixamo.com |
+| assets/animations/*.fbx | Animations from Mixamo and recorded with Mimem (AI motion capture). |
 | audio/music/menu_music.ogg | TODO: source |
 | audio/sound-effects/button-click.wav, classic_hurt.wav | TODO: source |
 | addons/godot-xr-tools | From [Godot XR Tools](https://github.com/GodotVR/godot-xr-tools) |
@@ -108,7 +108,7 @@ The six menu options are:
 
 # What I am most proud of in the assignment
 
-Anmool:
+Anmool: I was in charge of the animations and hit detection. I'm proud of my work in the animations because I feel that the animations really make a big part of the game. When I had friends test out the game they felt it was really immersive and I think the animations are a huge part of that. For the animations, I imported some of them from Mixamo and some of them I used Mimem.ai which is a motion capture AI tool that created animations based on movements I was doing. While I was working on it, there were some issues that arised such as the characters T-posing because Mimem used different bone names. I was able to work out that it needed its own BoneMap, trimmed the clip with an import slice and timed animations to make sure they fit in the scene and removed parts of the animations that weren't necessary. The difference between having the placeholder clips and the final animation deck is amazing as now you can really feel immersed into Bad Boy Simulator. Another part I'm really proud of is that the bad boy will look at you instead of looking off into space. I added a LookAtModifier3D to the attacker's head bone and set the target to follow the player's headset camera every frame. He doesn't look at you when he's walking away or when he's hit.
 
 Aron: I am proud of the Free Play mode since I was mainly in charge of implementing it. I think the final result is very entertaining
 while also being quite informational, and I would say it was my favourite part of the project, both to implement and to play. I am also proud of coming up with the five lessons/scenarios that should be in the game, because I think they represent some of the key scenarios that you would need to consider in an actual encounter with a bad boy. 
@@ -117,7 +117,7 @@ Rachel:
 
 # What I learned
 
-Anmool:
+Anmool: In general I learned Godot and GDScript a lot better. At the start the idea of making a game felt really overwhelming especially in an engine I didn't use much before. The whole idea of using nodes was new to me and I've never made a 3D game before. I learned how to use signals which is good for connecting my work and my teammates' work. I used tweens for small changes such as the hit marker pulsing and slerp for turning him around. I learned that for VR, it's important to consider triangle counts and texture sizes of assets for the performance. I'm not new to using branches, creating pull requests and merging them but there were a few clashes in our work when I tried to merge so I learned how to work through merge conflicts and push my work optimally without messing up my teammates' work. Overall, I learned a lot in this project and I had a lot of fun working on it. My friends tested it out and seeing how much fun they had using it was really worth it!
 
 Aron: I learned a lot about Godot and GDScript throughout this project. I got first-hand experience working with mixed reality on the Quest, including hand tracking, passthrough, and recentering. I learned how to use signals to connect separate parts of a game without making them depend on each other, and how to use `await` to run a scenario one step at a time. I also learned how to make hit detection follow a character's animation. I learned that some problems only show up on the headset, so it's important to consistently check the real device throughout implementation. I also gained more experience working in a team using Git, including branches, pull requests and merge conflicts.
 

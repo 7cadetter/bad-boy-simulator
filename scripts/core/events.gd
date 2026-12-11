@@ -19,3 +19,4 @@ signal free_play_score(score: int)
 signal defensive_finished(seconds: float)
 signal expert_free_play_score(score: int)
 signal lesson_cancelled   # M pressed: stop the running scenario
+signal player_hit   # the player failed to block: flash the screen red

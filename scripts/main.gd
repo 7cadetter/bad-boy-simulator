@@ -13,6 +13,7 @@ func _ready() -> void:
 	else:
 		print("OpenXR not initialized")
 	Events.gesture_detected.connect(func(g, q): print("gesture: ", g, " ", q))
+	$XROrigin3D/XRCamera3D.add_child(preload("res://scenes/effects/hit_flash.tscn").instantiate())
 
 func _enable_passthrough(xr: XRInterface) -> bool:
 	get_viewport().transparent_bg = true
